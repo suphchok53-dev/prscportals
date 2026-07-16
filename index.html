@@ -6,14 +6,15 @@
     <title>PRSC - สภานักเรียนโรงเรียนพิริยาลัยจังหวัดแพร่</title>
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
     <style>
+        /* [แก้บั๊กฟอนต์มือถือ] โหลดผ่าน @import ในสไตล์ชีทโดยตรง เพื่อป้องกันบางเบราว์เซอร์บนมือถือบล็อกลิงก์ภายนอก */
+        @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap');
+
         body { 
-            font-family: 'Prompt', sans-serif; 
+            font-family: 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
         }
         .font-heading { 
-            font-family: 'Anuphan', sans-serif; 
+            font-family: 'Anuphan', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
         }
     </style>
 </head>
@@ -108,37 +109,39 @@
                     <h4 class="font-heading text-base sm:text-lg font-bold text-blue-950 mb-6 flex items-center gap-2">
                         <span>📥</span> ส่งข้อเสนอแนะหรือเรื่องร้องเรียน
                     </h4>
-                    <form class="space-y-4 sm:space-y-5">
+                    
+                    <form id="hive-form" class="space-y-4 sm:space-y-5">
                         <div>
                             <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">หัวข้อเรื่อง</label>
-                            <input type="text" placeholder="เช่น เสนอไอเดียจัดงานกีฬาสี / ปัญหาห้องน้ำลานหลัง" 
+                            <input type="text" id="hive-title" name="title" required placeholder="เช่น เสนอไอเดียจัดงานกีฬาสี / ปัญหาห้องน้ำลานหลัง" 
                                    class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 placeholder-gray-300">
                         </div>
                         <div>
                             <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">รายละเอียด</label>
-                            <textarea rows="4" placeholder="อธิบายรายละเอียดเพิ่มเติมเพื่อให้สภาฯ นำไปแก้ไขได้ตรงจุด..." 
+                            <textarea id="hive-desc" name="description" rows="4" required placeholder="อธิบายรายละเอียดเพิ่มเติมเพื่อให้สภาฯ นำไปแก้ไขได้ตรงจุด..." 
                                       class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 placeholder-gray-300"></textarea>
                         </div>
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">แสดงตัวตน</label>
-                                <select class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
-                                    <option>ไม่ประสงค์ออกนาม (Anonymous)</option>
-                                    <option>ระบุชื่อ-ชั้นเรียน (ได้รับการติดต่อกลับ)</option>
+                                <select id="hive-identity" name="identity" class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
+                                    <option value="anonymous">ไม่ประสงค์ออกนาม (Anonymous)</option>
+                                    <option value="disclosed">ระบุชื่อ-ชั้นเรียน (ได้รับการติดต่อกลับ)</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">ประเภทเรื่อง</label>
-                                <select class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
-                                    <option>ข้อเสนอแนะทั่วไป</option>
-                                    <option>ร้องเรียนความสะดวก/ความปลอดภัย</option>
-                                    <option>เรื่องเรียน/วิชาการ</option>
-                                    <option>อื่นๆ</option>
+                                <select id="hive-category" name="category" class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
+                                    <option value="general">ข้อเสนอแนะทั่วไป</option>
+                                    <option value="safety">ร้องเรียนความสะดวก/ความปลอดภัย</option>
+                                    <option value="academic">เรื่องเรียน/วิชาการ</option>
+                                    <option value="others">อื่นๆ</option>
                                 </select>
                             </div>
                         </div>
-                        <button type="button" class="font-heading w-full mt-4 bg-amber-500 hover:bg-amber-600 text-amber-950 font-extrabold py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm transition shadow-md shadow-amber-200 hover:scale-[1.01]">
+                        
+                        <button type="submit" id="hive-submit-btn" class="font-heading w-full mt-4 bg-amber-500 hover:bg-amber-600 text-amber-950 font-extrabold py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm transition shadow-md shadow-amber-200 hover:scale-[1.01]">
                             ส่งเรื่องเข้ารังผึ้ง 🐝
                         </button>
                     </form>
@@ -166,27 +169,25 @@
         </div>
     </footer>
 
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
     <script>
+        // --- 5.1 ควบคุมการแสดงผลเมนูมือถือ ---
         const menuButton = document.getElementById('mobile-menu-button');
         const mobileMenu = document.getElementById('mobile-menu');
         const hamburgerIcon = document.getElementById('hamburger-icon');
 
-        // ฟังก์ชันในการเปิด/ปิดเมนู
         menuButton.addEventListener('click', () => {
             const isHidden = mobileMenu.classList.contains('hidden');
-            
             if (isHidden) {
                 mobileMenu.classList.remove('hidden');
-                // เปลี่ยนไอคอนเป็นรูปตัว X (Close) เพื่อประสบการณ์ใช้งาน (UX) ที่ดีขึ้น
                 hamburgerIcon.setAttribute('d', 'M6 18L18 6M6 6l12 12');
             } else {
                 mobileMenu.classList.add('hidden');
-                // เปลี่ยนกลับเป็นเมนูสามขีดแบบปกติ
                 hamburgerIcon.setAttribute('d', 'M4 6h16M4 12h16M4 18h16');
             }
         });
 
-        // เมื่อจิ้มลิงก์เมนูบนมือถือแล้ว ให้ทำการปิดเมนูออโต้
         const mobileLinks = document.querySelectorAll('.mobile-link');
         mobileLinks.forEach(link => {
             link.addEventListener('click', () => {
@@ -194,7 +195,80 @@
                 hamburgerIcon.setAttribute('d', 'M4 6h16M4 12h16M4 18h16');
             });
         });
-    </script>
 
+        // --- 5.2 [คิดเผื่ออนาคต]: ระบบจัดการฟอร์ม และ การเชื่อมต่อฐานข้อมูล ---
+        const hiveForm = document.getElementById('hive-form');
+        const submitBtn = document.getElementById('hive-submit-btn');
+
+        hiveForm.addEventListener('submit', async (e) => {
+            e.preventDefault(); // ป้องกันไม่ให้หน้าเว็บรีโหลดเอง
+
+            // เก็บรวบรวมข้อมูลในฟอร์มเป็น Object เพื่อเตรียมส่งไปหลังบ้าน
+            const formData = {
+                title: document.getElementById('hive-title').value,
+                description: document.getElementById('hive-desc').value,
+                identity: document.getElementById('hive-identity').value,
+                category: document.getElementById('hive-category').value,
+                createdAt: new Date().toISOString()
+            };
+
+            // เปลี่ยนสถานะปุ่มเป็นกำลังโหลด เพื่อความลื่นไหลของหน้าเว็บ (User Experience)
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'กำลังเดินทางเข้ารังผึ้ง... 🚀';
+
+            try {
+                /* ----------------------------------------------------------------------
+                  [จุดเชื่อมต่อสำหรับอนาคต]: เมื่อสภาฯ ทำ API เสร็จแล้ว สามารถนำลิงก์มาวางได้ที่นี่
+                  ----------------------------------------------------------------------
+                  ตัวอย่างโค้ด:
+                  const response = await fetch('https://your-api-url.com/api/complaints', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(formData)
+                  });
+                  if (!response.ok) throw new Error('ส่งข้อมูลไม่สำเร็จ');
+                */
+
+                // จำลองกระบวนการดึงข้อมูลดีเลย์เสมือนจริง 1.2 วินาที
+                await new Promise(resolve => setTimeout(resolve, 1200));
+
+                // แจ้งเตือนแบบสวยงามว่าส่งเรียบร้อยแล้ว
+                showToast('ส่งเสียงของคุณเข้ารังผึ้งสำเร็จแล้ว! 🐝✨', 'success');
+                hiveForm.reset(); // ล้างข้อมูลในช่องกรอกข้อมูลทั้งหมด
+
+            } catch (error) {
+                console.error(error);
+                showToast('เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล กรุณาลองใหม่อีกครั้ง ⚠️', 'error');
+            } finally {
+                // คืนค่าปุ่มกลับมาให้ใช้งานได้ปกติ
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'ส่งเรื่องเข้ารังผึ้ง 🐝';
+            }
+        });
+
+        // ฟังก์ชันสร้างระบบแจ้งเตือน Toast สวยๆ บนหน้าจอ
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            toast.className = `px-6 py-3.5 rounded-xl text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2 ${
+                type === 'success' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
+            }`;
+            
+            toast.innerText = message;
+            container.appendChild(toast);
+
+            // แสดงอนิเมชันตอนเปิดตัว
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // ซ่อนและทำลายเมื่อเวลาผ่านไป 4 วินาที
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+    </script>
 </body>
 </html>
