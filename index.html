@@ -4,10 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PRSC - สภานักเรียนโรงเรียนพิริยาลัยจังหวัดแพร่</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/"></script>
     
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
     <style>
-        /* โหลดผ่าน @import ในสไตล์ชีทโดยตรงเพื่อแก้บั๊กฟอนต์บนโทรศัพท์มือถือ */
         @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap');
 
         body { 
@@ -81,13 +84,14 @@
 
     <div id="login-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden transition-all duration-300">
         <div class="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-gray-100 overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="login-modal-card">
+            
             <div class="p-6 bg-gradient-to-r from-red-600 to-red-700 text-white relative">
                 <button onclick="closeLoginModal()" class="absolute top-4 right-4 text-white/80 hover:text-white focus:outline-none">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
                 <div class="font-heading w-12 h-12 bg-white text-red-600 rounded-full flex items-center justify-center font-extrabold text-sm mb-3 shadow-md">PRSC</div>
                 <h3 class="font-heading text-lg sm:text-xl font-bold">เข้าสู่ระบบ PRSC Portal</h3>
-                <p class="text-xs text-red-100 mt-1">ล็อกอินเพื่อส่งความเห็นและติดตามกิจกรรมของโรงเรียน</p>
+                <p class="text-xs text-red-100 mt-1">ใช้บัญชีอีเมลโรงเรียนของคุณเพื่อเข้าใช้งาน</p>
             </div>
 
             <div class="p-6 sm:p-8 space-y-4">
@@ -102,7 +106,7 @@
                         <input type="password" id="login-password" required placeholder="••••••••" 
                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 placeholder-gray-300">
                     </div>
-                    <button type="submit" class="font-heading w-full bg-blue-950 hover:bg-blue-900 text-white py-3 rounded-xl text-xs sm:text-sm font-bold transition">
+                    <button type="submit" id="login-btn" class="font-heading w-full bg-blue-950 hover:bg-blue-900 text-white py-3 rounded-xl text-xs sm:text-sm font-bold transition">
                         เข้าสู่ระบบ
                     </button>
                 </form>
@@ -113,9 +117,9 @@
                     <div class="flex-grow border-t border-gray-200"></div>
                 </div>
 
-                <button onclick="simulateGoogleLogin()" class="w-full flex items-center justify-center gap-2 border border-gray-200 hover:bg-gray-50 py-3 rounded-xl text-xs sm:text-sm font-medium transition text-gray-600">
+                <button onclick="loginWithGoogle()" class="w-full flex items-center justify-center gap-2 border border-gray-200 hover:bg-gray-50 py-3 rounded-xl text-xs sm:text-sm font-medium transition text-gray-600">
                     <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.04c1.61 0 3.05.55 4.18 1.63l3.13-3.13C17.43 1.8 14.9 1 12 1 7.35 1 3.4 3.65 1.5 7.5l3.78 2.93c.88-2.65 3.38-4.39 6.72-4.39z"/><path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.36H12v4.46h6.44c-.28 1.47-1.11 2.71-2.36 3.55l3.67 2.85c2.14-1.97 3.38-4.88 3.38-8.5z"/><path fill="#FBBC05" d="M5.28 14.57c-.22-.67-.35-1.39-.35-2.14s.13-1.47.35-2.14L1.5 7.36C.68 9.01.2 10.87.2 12.83s.48 3.82 1.3 5.47l3.78-2.93z"/><path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.91l-3.67-2.85c-1.02.68-2.33 1.09-4.29 1.09-3.34 0-5.84-1.74-6.72-4.39l-3.78 2.93C3.4 20.35 7.35 23 12 23z"/></svg>
-                    ล็อกอินด้วย Google (@phiriyalai.ac.th)
+                    ล็อกอินด้วย Google โรงเรียน
                 </button>
             </div>
         </div>
@@ -130,23 +134,13 @@
                 <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
                 🔴⚪ ขาว-แดง ยุคใหม่ เริ่มต้นที่นี่
             </span>
-            
             <h2 class="font-heading text-3xl sm:text-5xl lg:text-6xl font-extrabold text-blue-950 tracking-tight mb-6 sm:mb-8 leading-[1.2]">
                 ขับเคลื่อนโรงเรียนพิริยาลัย<br>
                 ด้วยพลังของ <span class="text-red-600 font-black">PRSC</span>
             </h2>
-            
-            <p class="text-gray-500 text-xs sm:text-sm md:text-base max-w-2xl mx-auto mb-8 sm:mb-12 leading-relaxed font-normal px-2">
+            <p class="text-gray-500 text-xs sm:text-sm md:text-base max-w-2xl mx-auto mb-8 sm:mb-12 leading-relaxed">
                 ยินดีต้อนรับสู่ศูนย์กลางดิจิทัลของสภานักเรียน ร่วมสร้างสรรค์ "รังผึ้ง" แห่งความคิดเห็น ติดตามกิจกรรม และร่วมพัฒนาโรงเรียนไปด้วยกัน
             </p>
-
-            <div class="max-w-xl mx-auto bg-white p-1.5 sm:p-2 rounded-xl sm:rounded-2xl shadow-lg border border-gray-100 flex items-center transition-all focus-within:ring-2 focus-within:ring-red-500/20 mx-2">
-                <input type="text" placeholder="ค้นหาประกาศ, กิจกรรม..." 
-                       class="w-full px-3 py-2 text-xs sm:text-sm text-gray-700 bg-transparent focus:outline-none font-light">
-                <button class="font-heading bg-blue-950 hover:bg-blue-900 text-white px-4 py-2 sm:px-6 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition shrink-0">
-                    ค้นหา
-                </button>
-            </div>
         </div>
     </section>
 
@@ -172,26 +166,26 @@
                     <form id="hive-form" class="space-y-4 sm:space-y-5">
                         <div>
                             <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">หัวข้อเรื่อง</label>
-                            <input type="text" id="hive-title" name="title" required placeholder="เช่น เสนอไอเดียจัดงานกีฬาสี / ปัญหาห้องน้ำลานหลัง" 
+                            <input type="text" id="hive-title" required placeholder="เช่น เสนอไอเดียจัดงานกีฬาสี / ปัญหาห้องน้ำลานหลัง" 
                                    class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 placeholder-gray-300">
                         </div>
                         <div>
                             <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">รายละเอียด</label>
-                            <textarea id="hive-desc" name="description" rows="4" required placeholder="อธิบายรายละเอียดเพิ่มเติมเพื่อให้สภาฯ นำไปแก้ไขได้ตรงจุด..." 
+                            <textarea id="hive-desc" rows="4" required placeholder="อธิบายรายละเอียดเพิ่มเติมเพื่อให้สภาฯ นำไปแก้ไขได้ตรงจุด..." 
                                       class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 placeholder-gray-300"></textarea>
                         </div>
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">แสดงตัวตน</label>
-                                <select id="hive-identity" name="identity" class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
+                                <select id="hive-identity" class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
                                     <option value="anonymous">ไม่ประสงค์ออกนาม (Anonymous)</option>
-                                    <option value="disclosed" id="option-disclosed">ระบุชื่อ-ชั้นเรียน (ได้รับการติดต่อกลับ)</option>
+                                    <option value="disclosed" id="option-disclosed">ระบุชื่อ-อีเมลที่เข้าสู่ระบบ</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">ประเภทเรื่อง</label>
-                                <select id="hive-category" name="category" class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
+                                <select id="hive-category" class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
                                     <option value="general">ข้อเสนอแนะทั่วไป</option>
                                     <option value="safety">ร้องเรียนความสะดวก/ความปลอดภัย</option>
                                     <option value="academic">เรื่องเรียน/วิชาการ</option>
@@ -220,22 +214,222 @@
                     <p class="text-[9px] sm:text-[10px] text-gray-400 font-light mt-0.5">โรงเรียนพิริยาลัยจังหวัดแพร่ © 2026</p>
                 </div>
             </div>
-            <div class="flex space-x-6 text-xs sm:text-sm font-light">
-                <a href="#" class="hover:text-red-400 transition">Facebook</a>
-                <a href="#" class="hover:text-red-400 transition">Instagram</a>
-                <a href="#" class="hover:text-red-400 transition">TikTok</a>
-            </div>
         </div>
     </footer>
 
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <script>
-        // --- 5.1 ควบคุมการแสดงผลเมนูมือถือ ---
+        // --- ค่าตั้งค่าของ Firebase จริงของคุณ ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBxSmeV5vITwye7I0ALcLzyt67T-3e3Ze0",
+            authDomain: "prsc-portals.firebaseapp.com",
+            projectId: "prsc-portals",
+            storageBucket: "prsc-portals.firebasestorage.app",
+            messagingSenderId: "636695004157",
+            appId: "1:636695004157:web:d24e01c04a08e5515c0f94",
+            measurementId: "G-15T2698CZN"
+        };
+
+        // เริ่มต้นการใช้งาน Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // --- ตรวจสถานะผู้ใช้เมื่อเข้าหน้าเว็บ ---
+        auth.onAuthStateChanged((user) => {
+            updateUIBasedOnAuth(user);
+        });
+
+        // --- เปิด/ปิด Modal เข้าสู่ระบบ ---
+        const loginModal = document.getElementById('login-modal');
+        const loginModalCard = document.getElementById('login-modal-card');
+
+        function openLoginModal() {
+            loginModal.classList.remove('hidden');
+            setTimeout(() => {
+                loginModalCard.classList.remove('scale-95', 'opacity-0');
+                loginModalCard.classList.add('scale-100', 'opacity-100');
+            }, 10);
+            mobileMenu.classList.add('hidden');
+        }
+
+        function closeLoginModal() {
+            loginModalCard.classList.add('scale-95', 'opacity-0');
+            loginModalCard.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => { loginModal.classList.add('hidden'); }, 300);
+        }
+
+        // --- อัปเดตเมนูเมื่อเปลี่ยนสถานะการล็อกอิน ---
+        const authHeaderContainer = document.getElementById('auth-header-container');
+        const authMobileContainer = document.getElementById('auth-mobile-container');
+        const hiveLoginAlert = document.getElementById('hive-login-alert');
+        const optionDisclosed = document.getElementById('option-disclosed');
+
+        function updateUIBasedOnAuth(user) {
+            if (user) {
+                const displayName = user.displayName || user.email.split('@')[0];
+                const displayPic = user.photoURL || '';
+
+                authHeaderContainer.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-xs font-bold text-blue-950">${displayName}</p>
+                            <p class="text-[9px] text-gray-500 font-medium">นักเรียนพ.ร.</p>
+                        </div>
+                        ${displayPic ? 
+                            `<img src="${displayPic}" class="w-10 h-10 rounded-full border-2 border-blue-950" />` : 
+                            `<div class="w-10 h-10 bg-blue-100 text-blue-900 rounded-full flex items-center justify-center font-bold border-2 border-blue-950">${displayName.substring(0, 2)}</div>`
+                        }
+                        <button onclick="handleLogout()" class="text-xs text-red-600 hover:text-red-700 font-bold underline ml-2">ออก</button>
+                    </div>
+                `;
+
+                authMobileContainer.innerHTML = `
+                    <div class="bg-gray-50 p-3 rounded-xl flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-blue-950">${displayName}</p>
+                            <p class="text-[10px] text-gray-500">${user.email}</p>
+                        </div>
+                        <button onclick="handleLogout()" class="text-xs text-red-600 font-bold px-3 py-1 bg-red-50 rounded-lg">ออกจากระบบ</button>
+                    </div>
+                `;
+
+                hiveLoginAlert.className = "mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs sm:text-sm text-emerald-800";
+                hiveLoginAlert.innerHTML = `<span>✅ ล็อกอินแล้วด้วยอีเมล: <strong>${user.email}</strong> ระบบจะแนบอีเมลนี้ไปกับเรื่องเพื่ออ้างอิงสถานะ</span>`;
+
+                optionDisclosed.text = `ระบุตัวตน (${user.email})`;
+                document.getElementById('hive-identity').value = "disclosed";
+            } else {
+                authHeaderContainer.innerHTML = `
+                    <button onclick="openLoginModal()" class="font-heading border-2 border-blue-950 text-blue-950 hover:bg-blue-950 hover:text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all inline-block">เข้าสู่ระบบ 🔑</button>
+                `;
+                authMobileContainer.innerHTML = `
+                    <button onclick="openLoginModal()" class="w-full text-center font-heading bg-blue-950 text-white py-2.5 rounded-xl text-xs font-bold transition">เข้าสู่ระบบ 🔑</button>
+                `;
+                hiveLoginAlert.className = "mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs sm:text-sm text-amber-800";
+                hiveLoginAlert.innerHTML = `
+                    <span>💡 ล็อกอินด้วยอีเมลโรงเรียนเพื่อเชื่อมข้อมูลชื่อชั้นเรียนอัตโนมัติ</span>
+                    <button onclick="openLoginModal()" class="font-bold underline text-amber-900">เข้าสู่ระบบตอนนี้</button>
+                `;
+                optionDisclosed.text = "ระบุชื่อ-ชั้นเรียน (กรุณาล็อกอินก่อน)";
+                document.getElementById('hive-identity').value = "anonymous";
+            }
+        }
+
+        // --- ล็อกอินด้วย Email / Password ---
+        const loginForm = document.getElementById('login-form');
+        const loginBtn = document.getElementById('login-btn');
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            if (!email.endsWith('@phiriyalai.ac.th')) {
+                showToast('ต้องใช้อีเมลสัญชาติ @phiriyalai.ac.th เท่านั้น! ⚠️', 'error');
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.innerText = 'กำลังเข้าสู่ระบบ...';
+
+            auth.signInWithEmailAndPassword(email, password)
+                .then(() => {
+                    showToast('เข้าสู่ระบบสำเร็จ! ยินดีต้อนรับกลับครับ 🔴⚪', 'success');
+                    closeLoginModal();
+                })
+                .catch((error) => {
+                    console.error(error);
+                    showToast('เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน', 'error');
+                })
+                .finally(() => {
+                    loginBtn.disabled = false;
+                    loginBtn.innerText = 'เข้าสู่ระบบ';
+                });
+        });
+
+        // --- ล็อกอินด้วย Google (จำกัดเฉพาะเครือข่ายโรงเรียน) ---
+        function loginWithGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ hd: 'phiriyalai.ac.th' });
+
+            auth.signInWithPopup(provider)
+                .then((result) => {
+                    showToast('เข้าสู่ระบบด้วย Google สำเร็จ! 🎉', 'success');
+                    closeLoginModal();
+                })
+                .catch((error) => {
+                    console.error(error);
+                    showToast('การล็อกอินล้มเหลว หรือคุณใช้อีเมลอื่นนอกโรงเรียน ⚠️', 'error');
+                });
+        }
+
+        // --- ออกจากระบบ ---
+        function handleLogout() {
+            auth.signOut().then(() => {
+                showToast('ออกจากระบบเรียบร้อยแล้ว 👋', 'success');
+            });
+        }
+
+        // --- บันทึกข้อมูลเรื่องร้องเรียนลงฐานข้อมูล Firestore ---
+        const hiveForm = document.getElementById('hive-form');
+        const submitBtn = document.getElementById('hive-submit-btn');
+
+        hiveForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const currentUser = auth.currentUser;
+            const identityType = document.getElementById('hive-identity').value;
+            const senderInfo = (identityType === 'disclosed' && currentUser) ? currentUser.email : 'Anonymous (นิรนาม)';
+
+            const complaintData = {
+                title: document.getElementById('hive-title').value,
+                description: document.getElementById('hive-desc').value,
+                identityType: identityType,
+                sender: senderInfo,
+                category: document.getElementById('hive-category').value,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp() // ใช้เวลาฝั่งเซิร์ฟเวอร์เพื่อความแม่นยำ
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'กำลังเดินทางเข้ารังผึ้ง... 🚀';
+
+            db.collection("complaints").add(complaintData)
+                .then(() => {
+                    showToast('เรื่องของคุณถูกส่งไปยังสภานักเรียนในรังผึ้งแล้ว! 🐝✨', 'success');
+                    hiveForm.reset();
+                })
+                .catch((error) => {
+                    console.error(error);
+                    showToast('เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง ⚠️', 'error');
+                })
+                .finally(() => {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = 'ส่งเรื่องเข้ารังผึ้ง 🐝';
+                });
+        });
+
+        // --- แสดงกล่องแจ้งเตือน (Toast) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-6 py-3.5 rounded-xl text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2 ${
+                type === 'success' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
+            }`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.remove('translate-y-2', 'opacity-0'); }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- เมนูมือถือ ---
         const menuButton = document.getElementById('mobile-menu-button');
         const mobileMenu = document.getElementById('mobile-menu');
         const hamburgerIcon = document.getElementById('hamburger-icon');
-
         menuButton.addEventListener('click', () => {
             const isHidden = mobileMenu.classList.contains('hidden');
             if (isHidden) {
@@ -246,213 +440,6 @@
                 hamburgerIcon.setAttribute('d', 'M4 6h16M4 12h16M4 18h16');
             }
         });
-
-        const mobileLinks = document.querySelectorAll('.mobile-link');
-        mobileLinks.forEach(link => {
-            link.addEventListener('click', () => {
-                mobileMenu.classList.add('hidden');
-                hamburgerIcon.setAttribute('d', 'M4 6h16M4 12h16M4 18h16');
-            });
-        });
-
-        // --- 5.2 ระบบควบคุม LOGIN MODAL ---
-        const loginModal = document.getElementById('login-modal');
-        const loginModalCard = document.getElementById('login-modal-card');
-
-        function openLoginModal() {
-            loginModal.classList.remove('hidden');
-            // ค่อยๆ เฟดและขยายการ์ด (แอนิเมชันเปิดแบบลื่นๆ)
-            setTimeout(() => {
-                loginModalCard.classList.remove('scale-95', 'opacity-0');
-                loginModalCard.classList.add('scale-100', 'opacity-100');
-            }, 10);
-            // ปิดเมนูมือถืออัตโนมัติเมื่อกดเปิดล็อกอิน
-            mobileMenu.classList.add('hidden');
-            hamburgerIcon.setAttribute('d', 'M4 6h16M4 12h16M4 18h16');
-        }
-
-        function closeLoginModal() {
-            loginModalCard.classList.add('scale-95', 'opacity-0');
-            loginModalCard.classList.remove('scale-100', 'opacity-100');
-            setTimeout(() => {
-                loginModal.classList.add('hidden');
-            }, 300);
-        }
-
-        // --- 5.3 ระบบจัดการ AUTHENTICATION (จำลองสำหรับอนาคต) ---
-        const loginForm = document.getElementById('login-form');
-        const authHeaderContainer = document.getElementById('auth-header-container');
-        const authMobileContainer = document.getElementById('auth-mobile-container');
-        const hiveLoginAlert = document.getElementById('hive-login-alert');
-        const optionDisclosed = document.getElementById('option-disclosed');
-
-        // ข้อมูลบัญชีจำลองในเครื่อง (เพื่อใช้ทดสอบล็อกอิน)
-        const mockUser = {
-            name: "สมชาย ขาวแดง",
-            email: "somchai.k@phiriyalai.ac.th",
-            grade: "ม.6/1"
-        };
-
-        // ฟังก์ชันอัปเดตหน้าตาเว็บ (UI) ตามสถานะการล็อกอิน
-        function updateUIBasedOnAuth() {
-            const loggedInUser = JSON.parse(localStorage.getItem('prsc_user'));
-
-            if (loggedInUser) {
-                // 1. อัปเดต Header (Desktop) เป็นโปรไฟล์ผู้ใช้แบบสวยงาม
-                authHeaderContainer.innerHTML = `
-                    <div class="flex items-center space-x-3">
-                        <div class="text-right hidden sm:block">
-                            <p class="text-xs font-bold text-blue-950">${loggedInUser.name}</p>
-                            <p class="text-[9px] text-gray-500 font-medium">${loggedInUser.grade} • นักเรียน</p>
-                        </div>
-                        <div class="w-10 h-10 bg-blue-100 text-blue-900 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm border-2 border-blue-950">
-                            สม
-                        </div>
-                        <button onclick="handleLogout()" class="text-xs text-red-600 hover:text-red-700 font-bold underline ml-2">
-                            ออก
-                        </button>
-                    </div>
-                `;
-
-                // 2. อัปเดต Header (Mobile)
-                authMobileContainer.innerHTML = `
-                    <div class="bg-gray-50 p-3 rounded-xl flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-blue-950">${loggedInUser.name}</p>
-                            <p class="text-[10px] text-gray-500">${loggedInUser.grade} • นักเรียน</p>
-                        </div>
-                        <button onclick="handleLogout()" class="text-xs text-red-600 font-bold px-3 py-1 bg-red-50 rounded-lg">
-                            ออกจากระบบ
-                        </button>
-                    </div>
-                `;
-
-                // 3. ปรับกล่องเตือนในหน้า The Hive
-                hiveLoginAlert.className = "mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs sm:text-sm text-emerald-800";
-                hiveLoginAlert.innerHTML = `
-                    <span>✅ ล็อกอินแล้วในชื่อ: <strong>${loggedInUser.name} (${loggedInUser.grade})</strong> ข้อมูลจะถูกส่งโดยระบุตัวตนของคุณ</span>
-                `;
-
-                // 4. เปลี่ยนชอยส์ใน The Hive ให้เลือก "ระบุชื่อ" ออโต้
-                optionDisclosed.text = `ระบุชื่อ-ชั้นเรียน (${loggedInUser.name} ${loggedInUser.grade})`;
-                document.getElementById('hive-identity').value = "disclosed";
-
-            } else {
-                // รีเซ็ตหน้าเว็บกลับเป็นไม่มีการล็อกอิน
-                authHeaderContainer.innerHTML = `
-                    <button onclick="openLoginModal()" class="font-heading border-2 border-blue-950 text-blue-950 hover:bg-blue-950 hover:text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all inline-block">
-                        เข้าสู่ระบบ 🔑
-                    </button>
-                `;
-
-                authMobileContainer.innerHTML = `
-                    <button onclick="openLoginModal()" class="w-full text-center font-heading bg-blue-950 text-white py-2.5 rounded-xl text-xs font-bold transition">
-                        เข้าสู่ระบบ 🔑
-                    </button>
-                `;
-
-                hiveLoginAlert.className = "mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs sm:text-sm text-amber-800";
-                hiveLoginAlert.innerHTML = `
-                    <span>💡 ล็อกอินด้วยอีเมลโรงเรียนเพื่อเชื่อมข้อมูลชื่อชั้นเรียนอัตโนมัติ</span>
-                    <button onclick="openLoginModal()" class="font-bold underline text-amber-900">เข้าสู่ระบบตอนนี้</button>
-                `;
-
-                optionDisclosed.text = "ระบุชื่อ-ชั้นเรียน (ได้รับการติดต่อกลับ)";
-                document.getElementById('hive-identity').value = "anonymous";
-            }
-        }
-
-        // ล็อกอินแบบกรอกฟอร์ม (จำลองส่งข้อมูลจริง)
-        loginForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const emailInput = document.getElementById('login-email').value;
-
-            // บังคับว่าต้องใช้อีเมลโรงเรียน @phiriyalai.ac.th เท่านั้น
-            if (!emailInput.endsWith('@phiriyalai.ac.th')) {
-                showToast('กรุณาใช้อีเมลโรงเรียน @phiriyalai.ac.th ในการล็อกอิน ⚠️', 'error');
-                return;
-            }
-
-            // จำลองการล็อกอินสำเร็จ
-            localStorage.setItem('prsc_user', JSON.stringify(mockUser));
-            closeLoginModal();
-            showToast('เข้าสู่ระบบสำเร็จ! ยินดีต้อนรับคุณสมชาย 🔴⚪', 'success');
-            updateUIBasedOnAuth();
-        });
-
-        // ล็อกอินด่วนผ่าน Google จำลอง
-        function simulateGoogleLogin() {
-            localStorage.setItem('prsc_user', JSON.stringify(mockUser));
-            closeLoginModal();
-            showToast('เข้าสู่ระบบสำเร็จผ่าน Google Workspace! 🔴⚪', 'success');
-            updateUIBasedOnAuth();
-        }
-
-        // ฟังก์ชันออกจากระบบ (Logout)
-        function handleLogout() {
-            localStorage.removeItem('prsc_user');
-            showToast('ออกจากระบบเรียบร้อยแล้ว 👋', 'success');
-            updateUIBasedOnAuth();
-        }
-
-        // โหลดข้อมูลสถานะล็อกอินครั้งแรกเมื่อหน้าจอโหลดเสร็จ
-        window.onload = () => {
-            updateUIBasedOnAuth();
-        };
-
-        // --- 5.4 การส่งฟอร์มรังผึ้ง ---
-        const hiveForm = document.getElementById('hive-form');
-        const submitBtn = document.getElementById('hive-submit-btn');
-
-        hiveForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            // รวบรวมข้อมูลในฟอร์มเพื่อส่งเข้า API ในอนาคต
-            const formData = {
-                title: document.getElementById('hive-title').value,
-                description: document.getElementById('hive-desc').value,
-                identity: document.getElementById('hive-identity').value,
-                category: document.getElementById('hive-category').value,
-                sender: JSON.parse(localStorage.getItem('prsc_user')) || { name: 'Anonymous' },
-                createdAt: new Date().toISOString()
-            };
-
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = 'กำลังส่งเรื่องเข้ารังผึ้ง... 🚀';
-
-            // จำลองการเชื่อมต่อ Database 1.2 วินาที
-            await new Promise(resolve => setTimeout(resolve, 1200));
-
-            showToast('ส่งเสียงของคุณเข้ารังผึ้งสำเร็จแล้ว! 🐝✨', 'success');
-            hiveForm.reset();
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = 'ส่งเรื่องเข้ารังผึ้ง 🐝';
-            
-            // รีเซ็ตค่าการล็อกอินหลังฟอร์มถูกรีเซ็ต
-            updateUIBasedOnAuth();
-        });
-
-        // ฟังก์ชันสร้างระบบแจ้งเตือน Toast สวยๆ
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            toast.className = `px-6 py-3.5 rounded-xl text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2 ${
-                type === 'success' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
-            }`;
-            
-            toast.innerText = message;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            }, 10);
-
-            setTimeout(() => {
-                toast.classList.add('translate-y-2', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 4000);
-        }
     </script>
 </body>
 </html>
