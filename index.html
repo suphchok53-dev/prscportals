@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     
     <style>
-        /* [แก้บั๊กฟอนต์มือถือ] โหลดผ่าน @import ในสไตล์ชีทโดยตรง เพื่อป้องกันบางเบราว์เซอร์บนมือถือบล็อกลิงก์ภายนอก */
+        /* โหลดผ่าน @import ในสไตล์ชีทโดยตรงเพื่อแก้บั๊กฟอนต์บนโทรศัพท์มือถือ */
         @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap');
 
         body { 
@@ -20,7 +20,7 @@
 </head>
 <body class="bg-gray-50 text-slate-900 scroll-smooth">
 
-    <header class="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50 transition-all">
+    <header class="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-40 transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
             
             <div class="flex items-center space-x-3">
@@ -43,7 +43,13 @@
                 </a>
             </nav>
 
-            <div class="flex items-center space-x-4">
+            <div class="flex items-center space-x-3 sm:space-x-4">
+                <div id="auth-header-container" class="flex items-center">
+                    <button onclick="openLoginModal()" class="font-heading border-2 border-blue-950 text-blue-950 hover:bg-blue-950 hover:text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all inline-block">
+                        เข้าสู่ระบบ 🔑
+                    </button>
+                </div>
+
                 <a href="#the-hive" class="font-heading bg-red-600 hover:bg-red-700 text-white px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md shadow-red-200 transition-all hover:scale-105 inline-block">
                     ส่งเสียงของคุณ! 📣
                 </a>
@@ -64,8 +70,56 @@
                 The Hive 🐝
                 <span class="px-1.5 py-0.5 text-[8px] bg-amber-400 text-amber-950 rounded-full font-extrabold">HOT</span>
             </a>
+            <hr class="border-gray-100 my-2">
+            <div id="auth-mobile-container" class="px-3">
+                <button onclick="openLoginModal()" class="w-full text-center font-heading bg-blue-950 text-white py-2.5 rounded-xl text-xs font-bold transition">
+                    เข้าสู่ระบบ 🔑
+                </button>
+            </div>
         </div>
     </header>
+
+    <div id="login-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden transition-all duration-300">
+        <div class="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-gray-100 overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="login-modal-card">
+            <div class="p-6 bg-gradient-to-r from-red-600 to-red-700 text-white relative">
+                <button onclick="closeLoginModal()" class="absolute top-4 right-4 text-white/80 hover:text-white focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+                <div class="font-heading w-12 h-12 bg-white text-red-600 rounded-full flex items-center justify-center font-extrabold text-sm mb-3 shadow-md">PRSC</div>
+                <h3 class="font-heading text-lg sm:text-xl font-bold">เข้าสู่ระบบ PRSC Portal</h3>
+                <p class="text-xs text-red-100 mt-1">ล็อกอินเพื่อส่งความเห็นและติดตามกิจกรรมของโรงเรียน</p>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-4">
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">อีเมลโรงเรียนพิริยาลัย</label>
+                        <input type="email" id="login-email" required placeholder="ชื่อผู้ใช้@phiriyalai.ac.th" 
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 placeholder-gray-300">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">รหัสผ่าน</label>
+                        <input type="password" id="login-password" required placeholder="••••••••" 
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 placeholder-gray-300">
+                    </div>
+                    <button type="submit" class="font-heading w-full bg-blue-950 hover:bg-blue-900 text-white py-3 rounded-xl text-xs sm:text-sm font-bold transition">
+                        เข้าสู่ระบบ
+                    </button>
+                </form>
+
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-gray-200"></div>
+                    <span class="flex-shrink mx-4 text-[10px] text-gray-400 font-bold tracking-wider">หรือ</span>
+                    <div class="flex-grow border-t border-gray-200"></div>
+                </div>
+
+                <button onclick="simulateGoogleLogin()" class="w-full flex items-center justify-center gap-2 border border-gray-200 hover:bg-gray-50 py-3 rounded-xl text-xs sm:text-sm font-medium transition text-gray-600">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.04c1.61 0 3.05.55 4.18 1.63l3.13-3.13C17.43 1.8 14.9 1 12 1 7.35 1 3.4 3.65 1.5 7.5l3.78 2.93c.88-2.65 3.38-4.39 6.72-4.39z"/><path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.36H12v4.46h6.44c-.28 1.47-1.11 2.71-2.36 3.55l3.67 2.85c2.14-1.97 3.38-4.88 3.38-8.5z"/><path fill="#FBBC05" d="M5.28 14.57c-.22-.67-.35-1.39-.35-2.14s.13-1.47.35-2.14L1.5 7.36C.68 9.01.2 10.87.2 12.83s.48 3.82 1.3 5.47l3.78-2.93z"/><path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.91l-3.67-2.85c-1.02.68-2.33 1.09-4.29 1.09-3.34 0-5.84-1.74-6.72-4.39l-3.78 2.93C3.4 20.35 7.35 23 12 23z"/></svg>
+                    ล็อกอินด้วย Google (@phiriyalai.ac.th)
+                </button>
+            </div>
+        </div>
+    </div>
 
     <section id="home" class="relative bg-gradient-to-b from-red-50/30 via-white to-gray-50 py-16 sm:py-24 px-4 overflow-hidden min-h-[80vh] flex items-center">
         <div class="absolute top-10 -right-10 w-72 h-72 sm:w-96 sm:h-96 bg-red-200/20 rounded-full blur-3xl"></div>
@@ -106,6 +160,11 @@
 
             <div class="max-w-3xl mx-auto">
                 <div class="bg-gray-50 p-5 sm:p-10 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm">
+                    <div id="hive-login-alert" class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs sm:text-sm text-amber-800">
+                        <span>💡 ล็อกอินด้วยอีเมลโรงเรียนเพื่อเชื่อมข้อมูลชื่อชั้นเรียนอัตโนมัติ</span>
+                        <button onclick="openLoginModal()" class="font-bold underline text-amber-900">เข้าสู่ระบบตอนนี้</button>
+                    </div>
+
                     <h4 class="font-heading text-base sm:text-lg font-bold text-blue-950 mb-6 flex items-center gap-2">
                         <span>📥</span> ส่งข้อเสนอแนะหรือเรื่องร้องเรียน
                     </h4>
@@ -127,7 +186,7 @@
                                 <label class="block text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">แสดงตัวตน</label>
                                 <select id="hive-identity" name="identity" class="w-full px-4 py-2.5 sm:py-3 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none text-gray-600">
                                     <option value="anonymous">ไม่ประสงค์ออกนาม (Anonymous)</option>
-                                    <option value="disclosed">ระบุชื่อ-ชั้นเรียน (ได้รับการติดต่อกลับ)</option>
+                                    <option value="disclosed" id="option-disclosed">ระบุชื่อ-ชั้นเรียน (ได้รับการติดต่อกลับ)</option>
                                 </select>
                             </div>
                             <div>
@@ -196,57 +255,184 @@
             });
         });
 
-        // --- 5.2 [คิดเผื่ออนาคต]: ระบบจัดการฟอร์ม และ การเชื่อมต่อฐานข้อมูล ---
+        // --- 5.2 ระบบควบคุม LOGIN MODAL ---
+        const loginModal = document.getElementById('login-modal');
+        const loginModalCard = document.getElementById('login-modal-card');
+
+        function openLoginModal() {
+            loginModal.classList.remove('hidden');
+            // ค่อยๆ เฟดและขยายการ์ด (แอนิเมชันเปิดแบบลื่นๆ)
+            setTimeout(() => {
+                loginModalCard.classList.remove('scale-95', 'opacity-0');
+                loginModalCard.classList.add('scale-100', 'opacity-100');
+            }, 10);
+            // ปิดเมนูมือถืออัตโนมัติเมื่อกดเปิดล็อกอิน
+            mobileMenu.classList.add('hidden');
+            hamburgerIcon.setAttribute('d', 'M4 6h16M4 12h16M4 18h16');
+        }
+
+        function closeLoginModal() {
+            loginModalCard.classList.add('scale-95', 'opacity-0');
+            loginModalCard.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                loginModal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- 5.3 ระบบจัดการ AUTHENTICATION (จำลองสำหรับอนาคต) ---
+        const loginForm = document.getElementById('login-form');
+        const authHeaderContainer = document.getElementById('auth-header-container');
+        const authMobileContainer = document.getElementById('auth-mobile-container');
+        const hiveLoginAlert = document.getElementById('hive-login-alert');
+        const optionDisclosed = document.getElementById('option-disclosed');
+
+        // ข้อมูลบัญชีจำลองในเครื่อง (เพื่อใช้ทดสอบล็อกอิน)
+        const mockUser = {
+            name: "สมชาย ขาวแดง",
+            email: "somchai.k@phiriyalai.ac.th",
+            grade: "ม.6/1"
+        };
+
+        // ฟังก์ชันอัปเดตหน้าตาเว็บ (UI) ตามสถานะการล็อกอิน
+        function updateUIBasedOnAuth() {
+            const loggedInUser = JSON.parse(localStorage.getItem('prsc_user'));
+
+            if (loggedInUser) {
+                // 1. อัปเดต Header (Desktop) เป็นโปรไฟล์ผู้ใช้แบบสวยงาม
+                authHeaderContainer.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-xs font-bold text-blue-950">${loggedInUser.name}</p>
+                            <p class="text-[9px] text-gray-500 font-medium">${loggedInUser.grade} • นักเรียน</p>
+                        </div>
+                        <div class="w-10 h-10 bg-blue-100 text-blue-900 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm border-2 border-blue-950">
+                            สม
+                        </div>
+                        <button onclick="handleLogout()" class="text-xs text-red-600 hover:text-red-700 font-bold underline ml-2">
+                            ออก
+                        </button>
+                    </div>
+                `;
+
+                // 2. อัปเดต Header (Mobile)
+                authMobileContainer.innerHTML = `
+                    <div class="bg-gray-50 p-3 rounded-xl flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-blue-950">${loggedInUser.name}</p>
+                            <p class="text-[10px] text-gray-500">${loggedInUser.grade} • นักเรียน</p>
+                        </div>
+                        <button onclick="handleLogout()" class="text-xs text-red-600 font-bold px-3 py-1 bg-red-50 rounded-lg">
+                            ออกจากระบบ
+                        </button>
+                    </div>
+                `;
+
+                // 3. ปรับกล่องเตือนในหน้า The Hive
+                hiveLoginAlert.className = "mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs sm:text-sm text-emerald-800";
+                hiveLoginAlert.innerHTML = `
+                    <span>✅ ล็อกอินแล้วในชื่อ: <strong>${loggedInUser.name} (${loggedInUser.grade})</strong> ข้อมูลจะถูกส่งโดยระบุตัวตนของคุณ</span>
+                `;
+
+                // 4. เปลี่ยนชอยส์ใน The Hive ให้เลือก "ระบุชื่อ" ออโต้
+                optionDisclosed.text = `ระบุชื่อ-ชั้นเรียน (${loggedInUser.name} ${loggedInUser.grade})`;
+                document.getElementById('hive-identity').value = "disclosed";
+
+            } else {
+                // รีเซ็ตหน้าเว็บกลับเป็นไม่มีการล็อกอิน
+                authHeaderContainer.innerHTML = `
+                    <button onclick="openLoginModal()" class="font-heading border-2 border-blue-950 text-blue-950 hover:bg-blue-950 hover:text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all inline-block">
+                        เข้าสู่ระบบ 🔑
+                    </button>
+                `;
+
+                authMobileContainer.innerHTML = `
+                    <button onclick="openLoginModal()" class="w-full text-center font-heading bg-blue-950 text-white py-2.5 rounded-xl text-xs font-bold transition">
+                        เข้าสู่ระบบ 🔑
+                    </button>
+                `;
+
+                hiveLoginAlert.className = "mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs sm:text-sm text-amber-800";
+                hiveLoginAlert.innerHTML = `
+                    <span>💡 ล็อกอินด้วยอีเมลโรงเรียนเพื่อเชื่อมข้อมูลชื่อชั้นเรียนอัตโนมัติ</span>
+                    <button onclick="openLoginModal()" class="font-bold underline text-amber-900">เข้าสู่ระบบตอนนี้</button>
+                `;
+
+                optionDisclosed.text = "ระบุชื่อ-ชั้นเรียน (ได้รับการติดต่อกลับ)";
+                document.getElementById('hive-identity').value = "anonymous";
+            }
+        }
+
+        // ล็อกอินแบบกรอกฟอร์ม (จำลองส่งข้อมูลจริง)
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const emailInput = document.getElementById('login-email').value;
+
+            // บังคับว่าต้องใช้อีเมลโรงเรียน @phiriyalai.ac.th เท่านั้น
+            if (!emailInput.endsWith('@phiriyalai.ac.th')) {
+                showToast('กรุณาใช้อีเมลโรงเรียน @phiriyalai.ac.th ในการล็อกอิน ⚠️', 'error');
+                return;
+            }
+
+            // จำลองการล็อกอินสำเร็จ
+            localStorage.setItem('prsc_user', JSON.stringify(mockUser));
+            closeLoginModal();
+            showToast('เข้าสู่ระบบสำเร็จ! ยินดีต้อนรับคุณสมชาย 🔴⚪', 'success');
+            updateUIBasedOnAuth();
+        });
+
+        // ล็อกอินด่วนผ่าน Google จำลอง
+        function simulateGoogleLogin() {
+            localStorage.setItem('prsc_user', JSON.stringify(mockUser));
+            closeLoginModal();
+            showToast('เข้าสู่ระบบสำเร็จผ่าน Google Workspace! 🔴⚪', 'success');
+            updateUIBasedOnAuth();
+        }
+
+        // ฟังก์ชันออกจากระบบ (Logout)
+        function handleLogout() {
+            localStorage.removeItem('prsc_user');
+            showToast('ออกจากระบบเรียบร้อยแล้ว 👋', 'success');
+            updateUIBasedOnAuth();
+        }
+
+        // โหลดข้อมูลสถานะล็อกอินครั้งแรกเมื่อหน้าจอโหลดเสร็จ
+        window.onload = () => {
+            updateUIBasedOnAuth();
+        };
+
+        // --- 5.4 การส่งฟอร์มรังผึ้ง ---
         const hiveForm = document.getElementById('hive-form');
         const submitBtn = document.getElementById('hive-submit-btn');
 
         hiveForm.addEventListener('submit', async (e) => {
-            e.preventDefault(); // ป้องกันไม่ให้หน้าเว็บรีโหลดเอง
+            e.preventDefault();
 
-            // เก็บรวบรวมข้อมูลในฟอร์มเป็น Object เพื่อเตรียมส่งไปหลังบ้าน
+            // รวบรวมข้อมูลในฟอร์มเพื่อส่งเข้า API ในอนาคต
             const formData = {
                 title: document.getElementById('hive-title').value,
                 description: document.getElementById('hive-desc').value,
                 identity: document.getElementById('hive-identity').value,
                 category: document.getElementById('hive-category').value,
+                sender: JSON.parse(localStorage.getItem('prsc_user')) || { name: 'Anonymous' },
                 createdAt: new Date().toISOString()
             };
 
-            // เปลี่ยนสถานะปุ่มเป็นกำลังโหลด เพื่อความลื่นไหลของหน้าเว็บ (User Experience)
             submitBtn.disabled = true;
-            submitBtn.innerHTML = 'กำลังเดินทางเข้ารังผึ้ง... 🚀';
+            submitBtn.innerHTML = 'กำลังส่งเรื่องเข้ารังผึ้ง... 🚀';
 
-            try {
-                /* ----------------------------------------------------------------------
-                  [จุดเชื่อมต่อสำหรับอนาคต]: เมื่อสภาฯ ทำ API เสร็จแล้ว สามารถนำลิงก์มาวางได้ที่นี่
-                  ----------------------------------------------------------------------
-                  ตัวอย่างโค้ด:
-                  const response = await fetch('https://your-api-url.com/api/complaints', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify(formData)
-                  });
-                  if (!response.ok) throw new Error('ส่งข้อมูลไม่สำเร็จ');
-                */
+            // จำลองการเชื่อมต่อ Database 1.2 วินาที
+            await new Promise(resolve => setTimeout(resolve, 1200));
 
-                // จำลองกระบวนการดึงข้อมูลดีเลย์เสมือนจริง 1.2 วินาที
-                await new Promise(resolve => setTimeout(resolve, 1200));
-
-                // แจ้งเตือนแบบสวยงามว่าส่งเรียบร้อยแล้ว
-                showToast('ส่งเสียงของคุณเข้ารังผึ้งสำเร็จแล้ว! 🐝✨', 'success');
-                hiveForm.reset(); // ล้างข้อมูลในช่องกรอกข้อมูลทั้งหมด
-
-            } catch (error) {
-                console.error(error);
-                showToast('เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล กรุณาลองใหม่อีกครั้ง ⚠️', 'error');
-            } finally {
-                // คืนค่าปุ่มกลับมาให้ใช้งานได้ปกติ
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = 'ส่งเรื่องเข้ารังผึ้ง 🐝';
-            }
+            showToast('ส่งเสียงของคุณเข้ารังผึ้งสำเร็จแล้ว! 🐝✨', 'success');
+            hiveForm.reset();
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'ส่งเรื่องเข้ารังผึ้ง 🐝';
+            
+            // รีเซ็ตค่าการล็อกอินหลังฟอร์มถูกรีเซ็ต
+            updateUIBasedOnAuth();
         });
 
-        // ฟังก์ชันสร้างระบบแจ้งเตือน Toast สวยๆ บนหน้าจอ
+        // ฟังก์ชันสร้างระบบแจ้งเตือน Toast สวยๆ
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -258,12 +444,10 @@
             toast.innerText = message;
             container.appendChild(toast);
 
-            // แสดงอนิเมชันตอนเปิดตัว
             setTimeout(() => {
                 toast.classList.remove('translate-y-2', 'opacity-0');
             }, 10);
 
-            // ซ่อนและทำลายเมื่อเวลาผ่านไป 4 วินาที
             setTimeout(() => {
                 toast.classList.add('translate-y-2', 'opacity-0');
                 setTimeout(() => toast.remove(), 300);
