@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>SheetBrush Pro — ระบายสี Google Sheets</title>
+  <title>SheetBrush Pro — Google Sheets + ระบายสี</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,11 +21,11 @@
           },
           colors: {
             brand: {
-              50: '#fce8e6',
-              100: '#fad2cf',
-              500: '#ea4335',
-              600: '#d93025',
-              700: '#b31412',
+              50: '#e6f4ea',
+              100: '#ceead6',
+              500: '#0f9d58',
+              600: '#188038',
+              700: '#137333',
             },
             sheet: {
               header: '#f8f9fa',
@@ -102,6 +102,7 @@
       width: max-content;
       height: max-content;
       background-color: #ffffff;
+      position: relative;
     }
 
     .corner-box {
@@ -125,7 +126,7 @@
       height: 0;
       border-style: solid;
       border-width: 0 0 6px 6px;
-      border-color: transparent transparent #d93025 transparent;
+      border-color: transparent transparent #188038 transparent;
     }
 
     .col-header-sticky {
@@ -148,9 +149,39 @@
 
     #gridCanvas {
       display: block;
+      background-color: #ffffff;
+    }
+
+    #gridCanvas.mode-paint {
       touch-action: none;
       cursor: crosshair;
+    }
+    #gridCanvas.mode-tap {
+      touch-action: pan-x pan-y pinch-zoom;
+      cursor: pointer;
+    }
+    #gridCanvas.mode-sheet {
+      touch-action: pan-x pan-y pinch-zoom;
+      cursor: cell;
+    }
+    #gridCanvas.mode-hand {
+      touch-action: none;
+      cursor: grab;
+    }
+
+    /* Inline Floating Cell Editor */
+    #inlineCellInput {
+      position: absolute;
+      z-index: 25;
+      border: 2px solid #1a73e8;
       background-color: #ffffff;
+      color: #202124;
+      padding: 0 4px;
+      font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+      font-size: 12px;
+      outline: none;
+      box-shadow: 0 3px 10px rgba(26, 115, 232, 0.25);
+      border-radius: 2px;
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -160,16 +191,16 @@
 
     .tool-btn { transition: background-color 0.12s, color 0.12s, border-color 0.12s; }
     .tool-btn.active {
-      background-color: #fce8e6;
-      color: #d93025;
-      border-color: #f6aea9;
+      background-color: #e6f4ea;
+      color: #188038;
+      border-color: #a8dab5;
       font-weight: 600;
     }
 
     .swatch-btn { transition: transform 0.1s ease; }
     .swatch-btn:active { transform: scale(0.92); }
     .swatch-btn.selected {
-      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #d93025;
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #188038;
       transform: scale(1.06);
       z-index: 2;
     }
@@ -217,62 +248,80 @@
 <body>
   <div class="app-shell">
     <!-- =======================================================================
-         1. TOP HEADER BAR (GOOGLE SHEETS WHITE & RED THEME)
+         1. TOP HEADER BAR (AUTHENTIC GOOGLE SHEETS GREEN THEME)
          ======================================================================= -->
     <header class="bg-white border-b border-sheet-border z-40 shrink-0">
       <!-- Desktop / Tablet Header (>= 768px) -->
       <div class="hidden md:flex items-center justify-between gap-2 px-3 h-12">
         <div class="flex items-center gap-2 min-w-0">
-          <!-- Red SheetBrush Icon -->
+          <!-- Google Sheets Green Icon -->
           <div class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor" fill-opacity="0.3"/>
-              <rect x="14" y="3" width="7" height="7" rx="1"/>
-              <rect x="3" y="14" width="7" height="7" rx="1"/>
-              <path d="M14 17.5l2.5 2.5L21 15"/>
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <line x1="3" y1="9" x2="21" y2="9"/>
+              <line x1="3" y1="15" x2="21" y2="15"/>
+              <line x1="9" y1="3" x2="9" y2="21"/>
             </svg>
           </div>
 
           <!-- Project Picker Button -->
-          <button onclick="openProjectModal()" title="เลือกไฟล์ Google Sheets หรือโปรเจกต์ตัวอย่าง" class="flex items-center gap-1.5 px-2.5 h-8 rounded-lg hover:bg-slate-100 border border-sheet-border text-left transition max-w-[260px]">
+          <button onclick="openProjectModal()" title="เลือกไฟล์ Google Sheets หรือโปรเจกต์ตัวอย่าง" class="flex items-center gap-1.5 px-2.5 h-8 rounded-lg hover:bg-slate-100 border border-sheet-border text-left transition max-w-[210px]">
             <span id="statusDotDesktop" class="w-2.5 h-2.5 rounded-full bg-brand-600 shrink-0"></span>
-            <span id="projectNameDesktop" class="text-sm font-semibold text-slate-800 truncate">แมวแดงพิกเซล (32×32)</span>
+            <span id="projectNameDesktop" class="text-xs font-semibold text-slate-800 truncate">แมวพิกเซล (32×32)</span>
             <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
           </button>
 
-          <!-- Sheet Tab Selector -->
-          <select id="sheetTabSelectDesktop" onchange="switchSheetTab(this.value)" title="เลือกแท็บชีต" class="h-8 px-2 rounded-lg border border-sheet-border bg-sheet-header text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-600">
-            <option value="PixelCat">PixelCat</option>
-          </select>
+          <!-- 3-Mode Switcher Pill -->
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-sheet-border shrink-0">
+            <button data-mode="sheet" onclick="setAppMode('sheet')" title="โหมดชีต: พิมพ์ข้อความ/สูตร เลื่อนจอได้อิสระ" class="mode-pill px-2.5 h-7 rounded-md text-xs font-semibold transition whitespace-nowrap">📝 โหมดชีต</button>
+            <button data-mode="paint" onclick="setAppMode('paint')" title="โหมดระบาย: ลากนิ้ว/เมาส์ระบายสีต่อเนื่องไม่ขาด" class="mode-pill px-2.5 h-7 rounded-md text-xs font-semibold transition whitespace-nowrap">🖌️ โหมดระบาย</button>
+            <button data-mode="tap" onclick="setAppMode('tap')" title="โหมดจิ้มสี: แตะทีละช่อง เลื่อนจอได้สีไม่เลอะ" class="mode-pill px-2.5 h-7 rounded-md text-xs font-semibold transition whitespace-nowrap">👆 โหมดจิ้มสี</button>
+          </div>
 
           <span id="readOnlyBadgeDesktop" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0">ดูอย่างเดียว</span>
         </div>
 
-        <!-- Right Controls: Diff-Sync, Auto Checkboxes, Zoom, Google Login -->
-        <div class="flex items-center gap-2 shrink-0">
+        <!-- Right Controls: Diff-Sync, Auto Checkboxes, Aspect, Zoom, Settings, Google Login -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Real-time Sync Status Pill (Desktop) -->
+          <button id="syncStatusBadgeDesktop" onclick="syncToSheets(false)" title="คลิกเพื่อซิงก์ทันที" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-sheet-border bg-sheet-header text-[11px] font-semibold text-slate-600 whitespace-nowrap transition">
+            <span id="syncStatusDotDesktop" class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span>
+            <span id="syncStatusTextDesktop">พร้อมซิงก์อัตโนมัติ</span>
+          </button>
+
           <!-- Diff-Sync Button -->
-          <button id="btnSyncDesktop" onclick="syncToSheets()" class="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-semibold shadow-sm transition">
+          <button id="btnSyncDesktop" onclick="syncToSheets(false)" class="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-semibold shadow-sm transition">
             <svg id="syncIconDesktop" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
             <span id="syncLabelDesktop">ซิงก์ (0)</span>
           </button>
 
-          <!-- Auto-Sync & Auto-Pull Checkboxes -->
-          <div class="hidden xl:flex items-center gap-2.5 px-2.5 h-8 rounded-lg bg-sheet-header border border-sheet-border text-xs">
-            <label class="flex items-center gap-1.5 cursor-pointer select-none">
-              <input type="checkbox" id="chkAutoSyncDesktop" onchange="toggleAutoSync(this.checked)" class="accent-brand-600 w-3.5 h-3.5 rounded" />
+          <!-- Auto-Sync (Default ON) + Debounce Selector & Auto-Pull -->
+          <div class="hidden xl:flex items-center gap-2 px-2 h-8 rounded-lg bg-sheet-header border border-sheet-border text-xs">
+            <label class="flex items-center gap-1 cursor-pointer select-none">
+              <input type="checkbox" id="chkAutoSyncDesktop" checked onchange="toggleAutoSync(this.checked)" class="accent-brand-600 w-3.5 h-3.5 rounded" />
               <span class="font-medium text-slate-700">Auto-Sync</span>
             </label>
+            <select id="selAutoSyncDelayDesktop" onchange="setAutoSyncDelay(Number(this.value))" title="ความหน่วงหลังหยุดระบายก่อนส่งขึ้นชีต" class="h-6 px-1 rounded border border-sheet-border bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-brand-600">
+              <option value="600">0.6 วิ</option>
+              <option value="1000" selected>1.0 วิ</option>
+              <option value="2000">2.0 วิ</option>
+            </select>
             <span class="w-px h-4 bg-sheet-border"></span>
-            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <label class="flex items-center gap-1 cursor-pointer select-none">
               <input type="checkbox" id="chkAutoPullDesktop" onchange="toggleAutoPull(this.checked)" class="accent-brand-600 w-3.5 h-3.5 rounded" />
               <span class="font-medium text-slate-700">Auto-Pull</span>
             </label>
           </div>
 
-          <!-- Zoom Controls (-, 100%, +) -->
+          <!-- Cell Aspect Toggle (Square 1:1 vs Standard Sheet) -->
+          <button id="btnAspectDesktop" onclick="toggleCellAspect()" title="สลับขนาดช่อง: จัตุรัส 1:1 หรือ ช่องชีตมาตรฐาน" class="hidden lg:inline-flex items-center px-2 h-8 rounded-lg border border-sheet-border bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap">
+            🟩 จัตุรัส 1:1
+          </button>
+
+          <!-- Zoom Controls -->
           <div class="flex items-center bg-sheet-header border border-sheet-border rounded-lg h-8 px-1">
             <button onclick="changeZoom(-0.15)" title="ซูมออก" class="w-6 h-6 rounded hover:bg-white text-slate-700 font-bold text-sm flex items-center justify-center">−</button>
-            <button onclick="resetZoom()" id="zoomLabelDesktop" title="รีเซ็ตซูม 100%" class="px-1.5 text-xs font-semibold text-slate-700 min-w-[44px] text-center">100%</button>
+            <button onclick="resetZoom()" id="zoomLabelDesktop" title="รีเซ็ตซูม 100%" class="px-1 text-xs font-semibold text-slate-700 min-w-[40px] text-center">100%</button>
             <button onclick="changeZoom(0.15)" title="ซูมเข้า" class="w-6 h-6 rounded hover:bg-white text-slate-700 font-bold text-sm flex items-center justify-center">+</button>
           </div>
 
@@ -290,21 +339,42 @@
       </div>
 
       <!-- Mobile Compact Header (< 768px) -->
-      <div class="flex md:hidden items-center justify-between gap-1.5 px-2.5 h-12">
-        <button onclick="openProjectModal()" class="flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-sheet-header border border-sheet-border min-w-0 flex-1">
-          <span class="w-5 h-5 rounded bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">SB</span>
-          <span id="projectNameMobile" class="text-xs font-semibold text-slate-800 truncate">แมวแดงพิกเซล</span>
+      <div class="flex md:hidden items-center justify-between gap-1.5 px-2.5 h-11">
+        <button onclick="openProjectModal()" class="flex items-center gap-1.5 px-2 h-8 rounded-lg bg-sheet-header border border-sheet-border min-w-0 flex-1">
+          <span class="w-5 h-5 rounded bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">GS</span>
+          <span id="projectNameMobile" class="text-xs font-semibold text-slate-800 truncate">แมวพิกเซล</span>
           <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
         </button>
 
-        <button onclick="syncToSheets()" class="flex items-center gap-1 px-2.5 h-9 rounded-lg bg-brand-600 active:bg-brand-700 text-white text-xs font-semibold shadow-sm shrink-0">
+        <button onclick="syncToSheets(false)" class="flex items-center gap-1 px-2.5 h-8 rounded-lg bg-brand-600 active:bg-brand-700 text-white text-xs font-semibold shadow-sm shrink-0">
           <svg id="syncIconMobile" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           <span id="syncLabelMobile">ซิงก์ (0)</span>
         </button>
 
-        <button onclick="openMobileMenuModal()" aria-label="เมนูและการเชื่อมต่อ" class="w-9 h-9 rounded-lg border border-sheet-border bg-white flex items-center justify-center text-slate-700 shrink-0">
+        <button onclick="openMobileMenuModal()" aria-label="เมนูและการเชื่อมต่อ" class="w-8 h-8 rounded-lg border border-sheet-border bg-white flex items-center justify-center text-slate-700 shrink-0">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
+      </div>
+
+      <!-- Mobile Real-time Auto-Sync Status Strip (< 768px) -->
+      <div class="flex md:hidden items-center justify-between gap-2 px-2.5 pb-1 bg-white text-[11px]">
+        <button id="syncStatusBadgeMobile" onclick="syncToSheets(false)" class="flex items-center gap-1.5 min-w-0 text-slate-600 font-medium truncate">
+          <span id="syncStatusDotMobile" class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span>
+          <span id="syncStatusTextMobile" class="truncate">พร้อมซิงก์อัตโนมัติ (1.0 วิ)</span>
+        </button>
+        <label class="flex items-center gap-1 shrink-0 font-semibold text-slate-700">
+          <input type="checkbox" id="chkAutoSyncMobile" checked onchange="toggleAutoSync(this.checked)" class="accent-brand-600 w-3.5 h-3.5 rounded" />
+          <span>Auto-Sync</span>
+        </label>
+      </div>
+
+      <!-- Mobile 3-Mode Switcher Bar (< 768px) -->
+      <div class="flex md:hidden items-center gap-1 px-2.5 pb-1.5 bg-white">
+        <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-sheet-border w-full">
+          <button data-mode="sheet" onclick="setAppMode('sheet')" class="mode-pill flex-1 h-7 rounded-md text-[11px] font-semibold transition">📝 โหมดชีต</button>
+          <button data-mode="paint" onclick="setAppMode('paint')" class="mode-pill flex-1 h-7 rounded-md text-[11px] font-semibold transition">🖌️ โหมดระบาย</button>
+          <button data-mode="tap" onclick="setAppMode('tap')" class="mode-pill flex-1 h-7 rounded-md text-[11px] font-semibold transition">👆 โหมดจิ้มสี</button>
+        </div>
       </div>
 
       <!-- =====================================================================
@@ -313,10 +383,10 @@
       <div class="flex items-center gap-2 px-2.5 md:px-3 py-1.5 bg-sheet-header border-t border-sheet-border overflow-x-auto no-scrollbar">
         <!-- Active Swatch + Hex + Native Picker -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <label id="activeSwatchLabel" class="relative w-7 h-7 rounded-md border border-slate-300 shadow-sm cursor-pointer overflow-hidden shrink-0" style="background:#d93025" title="เลือกสีอิสระ">
-            <input type="color" id="nativeColorInput" value="#d93025" oninput="selectColor(this.value, false)" onchange="selectColor(this.value, true)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+          <label id="activeSwatchLabel" class="relative w-7 h-7 rounded-md border border-slate-300 shadow-sm cursor-pointer overflow-hidden shrink-0" style="background:#188038" title="เลือกสีอิสระ">
+            <input type="color" id="nativeColorInput" value="#188038" oninput="selectColor(this.value, false)" onchange="selectColor(this.value, true)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
           </label>
-          <span id="activeHexText" class="hidden sm:inline text-xs font-mono font-bold text-slate-700">#D93025</span>
+          <span id="activeHexText" class="hidden sm:inline text-xs font-mono font-bold text-slate-700">#188038</span>
         </div>
 
         <span class="w-px h-5 bg-sheet-border shrink-0"></span>
@@ -339,7 +409,7 @@
         <div id="quickColorsList" class="flex items-center gap-1 shrink-0"></div>
 
         <!-- + สีทั้งหมด (48) Button -->
-        <button onclick="openToolModal('palette')" class="px-2.5 h-7 rounded-md bg-white hover:bg-brand-50 border border-sheet-border hover:border-brand-500 text-xs font-semibold text-brand-600 whitespace-nowrap shrink-0">
+        <button onclick="openToolModal('palette')" class="px-2.5 h-7 rounded-md bg-white hover:bg-brand-50 border border-sheet-border hover:border-brand-600 text-xs font-semibold text-brand-600 whitespace-nowrap shrink-0">
           + สีทั้งหมด (48)
         </button>
 
@@ -350,7 +420,7 @@
 
         <span class="w-px h-5 bg-sheet-border shrink-0"></span>
 
-        <!-- Symmetry Selector (ปิด, ซ้าย-ขวา, บน-ล่าง, 4 ทิศ) -->
+        <!-- Symmetry Selector -->
         <div class="flex items-center gap-1 shrink-0">
           <span class="hidden lg:inline text-[11px] font-medium text-slate-500">สมมาตร:</span>
           <select id="symmetrySelect" onchange="setSymmetryMode(this.value)" class="h-7 px-2 rounded-md border border-sheet-border bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-brand-600">
@@ -363,21 +433,22 @@
       </div>
 
       <!-- =====================================================================
-           3. GOOGLE SHEETS FORMULA BAR (fx) + UNDO/REDO + STYLUS PALM MODE
+           3. REAL EDITABLE GOOGLE SHEETS FORMULA BAR (fx) + UNDO/REDO + PALM
            ===================================================================== -->
-      <div class="flex items-center justify-between h-8 bg-white border-t border-sheet-border px-2.5 gap-2 text-xs">
+      <div class="flex items-center justify-between h-9 bg-white border-t border-sheet-border px-2.5 gap-2 text-xs">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <!-- Name Box (Active Cell Coordinate e.g. A1) -->
           <div id="formulaCellCoord" class="w-14 font-mono font-bold text-slate-800 text-center border-r border-sheet-border pr-2 shrink-0">A1</div>
           <!-- fx icon -->
-          <span class="font-serif italic font-bold text-slate-400 select-none shrink-0">fx</span>
-          <!-- Active Cell Color & Value -->
+          <span class="font-serif italic font-bold text-slate-400 select-none shrink-0 text-sm">fx</span>
+          <!-- Active Cell Color Chip -->
           <span id="formulaColorChip" class="w-3.5 h-3.5 rounded-sm border border-slate-300 bg-white shrink-0"></span>
-          <span id="formulaCellInfo" class="font-mono text-[11px] text-slate-600 truncate">ว่าง (#FFFFFF)</span>
+          <!-- Editable Formula / Text Input -->
+          <input id="formulaInput" type="text" placeholder="พิมพ์ข้อความ ตัวเลข หรือสูตร (กด Enter เพื่อบันทึก)..." class="flex-1 min-w-0 h-7 px-2 rounded bg-transparent hover:bg-slate-50 focus:bg-blue-50/40 focus:outline-none font-mono text-xs text-slate-800" />
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <!-- Friend Demo Quick Button (Demo Mode) -->
+          <!-- Friend Demo Quick Button -->
           <button id="btnDemoFriend" onclick="simulateFriendPaint()" class="hidden sm:inline-flex items-center gap-1 px-2 h-6 rounded bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-semibold">
             👥 จำลองเพื่อนระบาย
           </button>
@@ -395,7 +466,7 @@
           <!-- Stylus-Only Palm Rejection Toggle -->
           <button id="btnPalmMode" onclick="togglePalmRejection()" title="โหมดปากกา (iPad/Tablet): วาดเฉพาะปากกา นิ้วใช้เลื่อนจอ" class="px-2 h-6 rounded border border-sheet-border bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold flex items-center gap-1">
             <span>✏️</span>
-            <span>โหมดปากกา</span>
+            <span class="hidden sm:inline">โหมดปากกา</span>
           </button>
         </div>
       </div>
@@ -466,13 +537,14 @@
         </button>
       </aside>
 
-      <!-- Native CSS Sticky Spreadsheet Scroller (ZERO JS scroll listeners, ZERO ResizeObserver) -->
+      <!-- Native CSS Sticky Spreadsheet Scroller -->
       <main id="sheetScroller" class="sheet-scroller">
         <div class="sheet-grid-layout">
           <div class="corner-box" title="ตาราง Google Sheets"></div>
           <canvas id="colHeaderCanvas" class="col-header-sticky"></canvas>
           <canvas id="rowHeaderCanvas" class="row-header-sticky"></canvas>
-          <canvas id="gridCanvas"></canvas>
+          <canvas id="gridCanvas" class="mode-paint"></canvas>
+          <input id="inlineCellInput" type="text" class="hidden" />
         </div>
       </main>
     </div>
@@ -528,7 +600,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toastBox" class="hidden pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[90] px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-medium shadow-lg max-w-[90vw] text-center"></div>
+  <div id="toastBox" class="hidden pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[90] px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-medium shadow-lg max-w-[90vw] text-center"></div>
 
   <!-- =========================================================================
        MODAL 1: UNIFIED TOOL & 48-COLOR PALETTE SHEET
@@ -554,7 +626,7 @@
   </div>
 
   <!-- =========================================================================
-       MODAL 2: PROJECT & GOOGLE SHEETS PICKER
+       MODAL 2: PROJECT & GOOGLE SHEETS PICKER (EXACT 4 TABS)
        ========================================================================= -->
   <div id="projectModal" class="hidden modal-backdrop" onclick="closeProjectModal()">
     <div class="modal-card wide" onclick="event.stopPropagation()">
@@ -607,8 +679,8 @@
         <button onclick="closeApiModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
       </div>
       <div class="p-4 overflow-y-auto thin-scroll sheet-safe-bottom space-y-3 text-xs">
-        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
-          ✅ ระบบฝัง <b>Google OAuth Client ID</b> เริ่มต้นไว้ให้แล้ว สามารถกดปุ่ม <b>ล็อคอิน Google</b> ได้ทันที
+        <div class="p-3 rounded-xl bg-brand-50 border border-brand-100 text-brand-700 leading-relaxed">
+          ✅ ระบบฝัง <b>Google OAuth Client ID</b> เริ่มต้นไว้ให้แล้ว สามารถกดปุ่ม <b>ล็อคอิน Google</b> ได้ทันที (ต้องเปิดผ่าน <code>https://</code> เช่น GitHub Pages หรือ <code>http://localhost</code>)
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Google OAuth Client ID</label>
@@ -626,15 +698,15 @@
     'use strict';
 
     /* =========================================================================
-       1. CONSTANTS & EMBEDDED CLIENT ID
+       1. CONSTANTS & EMBEDDED CLIENT ID (PRESERVED)
        ========================================================================= */
     const DEFAULT_CLIENT_ID = '625103982774-igr42iuqhrngki67musjiurme4gfunbo.apps.googleusercontent.com';
     let clientId = localStorage.getItem('sheetbrush_client_id') || DEFAULT_CLIENT_ID;
 
     const QUICK_12_COLORS = [
-      '#d93025', '#ea4335', '#ff9900', '#fbbc04',
-      '#34a853', '#00acc1', '#1a73e8', '#4a86e8',
-      '#9900ff', '#ec4899', '#434343', '#000000'
+      '#188038', '#34a853', '#d93025', '#ea4335',
+      '#ff9900', '#fbbc04', '#00acc1', '#1a73e8',
+      '#4a86e8', '#9900ff', '#434343', '#000000'
     ];
 
     const GOOGLE_SHEETS_48_COLORS = [
@@ -647,37 +719,44 @@
     ];
 
     const BRUSH_SIZES = [1, 2, 3, 5];
-    const MAX_HISTORY = 40;
+    const MAX_HISTORY = 45;
 
     /* =========================================================================
        2. APPLICATION STATE
        ========================================================================= */
     const state = {
-      mode: 'demo',
+      mode: 'demo',            // 'demo' | 'sheets'
+      appMode: 'paint',        // 'sheet' | 'paint' | 'tap'
       demoKey: 'cat',
-      projectName: 'แมวแดงพิกเซล (32×32)',
+      projectName: 'แมวพิกเซล (32×32)',
       spreadsheetId: null,
-      sheetTabs: [{ title: 'PixelCat', sheetId: 0 }],
+      sheetTabs: [{ title: 'PixelCat', sheetId: 0, gridProps: { rowCount: 32, columnCount: 32 } }],
       activeSheetTab: 'PixelCat',
       activeSheetId: 0,
       readOnly: false,
 
       rows: 32,
       cols: 32,
+      sheetActualRows: 32,
+      sheetActualCols: 32,
       startCol: 0,
       startRow: 1,
+      isSquareCells: true,
+
       grid: [],
       lastSyncedGrid: [],
-      cellTexts: [],
+      cellTexts: [],           // Raw text or formula (e.g. "=SUM(A1:A5)")
+      lastSyncedTexts: [],
+      cellDisplay: [],         // Evaluated or formatted display text
       dirtyCells: new Set(),
-
-      tool: 'brush',
+      dirtyColorCells: new Set(),
+      dirtyValueCells: new Set(),
       rectFilled: false,
-      color: '#d93025',
+      color: '#188038',
       brushSize: 1,
-      symmetry: 'none', // 'none' | 'h' | 'v' | '4way'
+      symmetry: 'none',        // 'none' | 'h' | 'v' | '4way'
       sheetColors: [],
-      recentColors: ['#d93025', '#1a73e8', '#34a853', '#fbbc04'],
+      recentColors: ['#188038', '#ea4335', '#1a73e8', '#fbbc04'],
 
       showGridlines: true,
       showCellText: true,
@@ -686,37 +765,19 @@
 
       activeCell: { r: 0, c: 0 },
       hoverCell: null,
+      editingCell: null,
       spaceDown: false,
 
-      autoSync: false,
+      autoSync: true,          // Enabled by default for seamless Sheets editing
+      autoSyncDelay: 1000,     // 600 | 1000 | 2000 ms
       autoPull: false,
       isSyncing: false,
+      syncStatus: 'idle',      // 'idle' | 'pending' | 'syncing' | 'synced' | 'error' | 'readonly'
+      lastSyncTimeStr: '',
+      retryCount: 0,
       autoPullTimer: null,
       autoSyncTimer: null,
-
-      trace: {
-        img: null,
-        dataUrl: null,
-        visible: true,
-        opacity: 40,
-        scale: 100,
-        offsetX: 0,
-        offsetY: 0
-      },
-
-      importStaging: {
-        img: null,
-        dataUrl: null,
-        mode: 'sheets48',
-        maxColors: 12
-      },
-
-      exportOpt: {
-        cellPx: 20,
-        includeGrid: true,
-        includeText: true
-      },
-
+      syncRetryTimer: null,
       undoStack: [],
       redoStack: [],
       activeProjectTab: 'demo',
@@ -730,7 +791,7 @@
       activePointers: new Map(),
       isDrawing: false,
       isPanning: false,
-      mode: 'idle', // 'idle' | 'draw' | 'shape' | 'pan' | 'pinch'
+      mode: 'idle', // 'idle' | 'draw' | 'tap_candidate' | 'shape' | 'pan' | 'pinch'
       maxPointers: 0,
       startTime: 0,
       maxMove: 0,
@@ -750,6 +811,8 @@
     const colCtx = colCanvas.getContext('2d');
     const rowCtx = rowCanvas.getContext('2d');
     const gridCtx = gridCanvas.getContext('2d');
+    const formulaInput = document.getElementById('formulaInput');
+    const inlineCellInput = document.getElementById('inlineCellInput');
 
     let rafScheduled = false;
     function scheduleRender() {
@@ -765,8 +828,7 @@
        3. COORDINATE, COLOR & MATRIX HELPERS
        ========================================================================= */
     function colToLetter(idx) {
-      let n = idx + 1;
-      let s = '';
+      let n = idx + 1, s = '';
       while (n > 0) {
         const r = (n - 1) % 26;
         s = String.fromCharCode(65 + r) + s;
@@ -779,9 +841,7 @@
       const clean = String(str || '').toUpperCase().replace(/[^A-Z]/g, '');
       if (!clean) return 0;
       let num = 0;
-      for (let i = 0; i < clean.length; i++) {
-        num = num * 26 + (clean.charCodeAt(i) - 64);
-      }
+      for (let i = 0; i < clean.length; i++) num = num * 26 + (clean.charCodeAt(i) - 64);
       return Math.max(0, num - 1);
     }
 
@@ -832,8 +892,15 @@
       return Array.from({ length: rows }, () => Array(cols).fill(fill));
     }
 
-    function cloneGrid(g) {
-      return g.map(row => row.slice());
+    function cloneMatrix(m) {
+      return m.map(row => row.slice());
+    }
+
+    function takeSnapshot() {
+      return {
+        grid: cloneMatrix(state.grid),
+        texts: cloneMatrix(state.cellTexts)
+      };
     }
 
     function extractSheetColors() {
@@ -848,20 +915,53 @@
       renderColorRibbon();
     }
 
+    function updateDirtyForCell(r, c) {
+      const key = `${r},${c}`;
+      const curCol = state.grid[r]?.[c] || null;
+      const baseCol = state.lastSyncedGrid[r]?.[c] || null;
+      const curTxt = state.cellTexts[r]?.[c] || '';
+      const baseTxt = state.lastSyncedTexts[r]?.[c] || '';
+
+      if (curCol !== baseCol) state.dirtyColorCells.add(key);
+      else state.dirtyColorCells.delete(key);
+
+      if (curTxt !== baseTxt) state.dirtyValueCells.add(key);
+      else state.dirtyValueCells.delete(key);
+
+      if (curCol !== baseCol || curTxt !== baseTxt) state.dirtyCells.add(key);
+      else state.dirtyCells.delete(key);
+    }
+
+    function recomputeDirtyCells() {
+      state.dirtyCells.clear();
+      state.dirtyColorCells.clear();
+      state.dirtyValueCells.clear();
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          updateDirtyForCell(r, c);
+        }
+      }
+      updateSyncLabels();
+    }
+
+    function clearAllDirtySets() {
+      state.dirtyCells.clear();
+      state.dirtyColorCells.clear();
+      state.dirtyValueCells.clear();
+    }
+
     function recomputeDirtyCells() {
       state.dirtyCells.clear();
       for (let r = 0; r < state.rows; r++) {
         for (let c = 0; c < state.cols; c++) {
-          const cur = state.grid[r]?.[c] || null;
-          const base = state.lastSyncedGrid[r]?.[c] || null;
-          if (cur !== base) state.dirtyCells.add(`${r},${c}`);
+          updateDirtyForCell(r, c);
         }
       }
       updateSyncLabels();
     }
 
     /* =========================================================================
-       4. DEMO PROJECTS
+       4. DEMO PROJECTS (3 PRESETS)
        ========================================================================= */
     function loadDemoProject(key) {
       state.mode = 'demo';
@@ -873,14 +973,18 @@
       state.activeCell = { r: 0, c: 0 };
       state.undoStack = [];
       state.redoStack = [];
-      state.dirtyCells.clear();
-
-      if (key === 'cat') {
-        state.projectName = 'แมวแดงพิกเซล (32×32)';
-        state.sheetTabs = [{ title: 'PixelCat', sheetId: 0 }, { title: 'Sheet2', sheetId: 1 }];
+      clearAllDirtySets();
+      cancelPendingAutoSync();
+      state.syncStatus = 'idle';
+        state.projectName = 'แมวพิกเซล (32×32)';
+        state.sheetTabs = [
+          { title: 'PixelCat', sheetId: 0, gridProps: { rowCount: 32, columnCount: 32 } },
+          { title: 'Sheet2', sheetId: 1, gridProps: { rowCount: 32, columnCount: 26 } }
+        ];
         state.activeSheetTab = 'PixelCat';
         state.rows = 32;
         state.cols = 32;
+        state.isSquareCells = true;
         state.grid = createMatrix(32, 32, null);
         state.cellTexts = createMatrix(32, 32, '');
 
@@ -913,10 +1017,11 @@
         }
       } else if (key === 'number') {
         state.projectName = 'ระบายสีตามตัวเลข — หัวใจ (24×24)';
-        state.sheetTabs = [{ title: 'ColorByNumber', sheetId: 0 }];
+        state.sheetTabs = [{ title: 'ColorByNumber', sheetId: 0, gridProps: { rowCount: 24, columnCount: 24 } }];
         state.activeSheetTab = 'ColorByNumber';
         state.rows = 24;
         state.cols = 24;
+        state.isSquareCells = true;
         state.showCellText = true;
         state.grid = createMatrix(24, 24, null);
         state.cellTexts = createMatrix(24, 24, '');
@@ -937,10 +1042,11 @@
         }
       } else {
         state.projectName = 'งานกลุ่มจำลองเพื่อนระบาย (28×28)';
-        state.sheetTabs = [{ title: 'TeamBoard', sheetId: 0 }];
+        state.sheetTabs = [{ title: 'TeamBoard', sheetId: 0, gridProps: { rowCount: 28, columnCount: 28 } }];
         state.activeSheetTab = 'TeamBoard';
         state.rows = 28;
         state.cols = 28;
+        state.isSquareCells = true;
         state.grid = createMatrix(28, 28, null);
         state.cellTexts = createMatrix(28, 28, '');
 
@@ -958,7 +1064,12 @@
         for (let c = 6; c <= 10; c++) state.grid[16][c] = '#ea4335';
       }
 
-      state.lastSyncedGrid = cloneGrid(state.grid);
+      state.sheetActualRows = state.rows;
+      state.sheetActualCols = state.cols;
+      state.lastSyncedGrid = cloneMatrix(state.grid);
+      state.lastSyncedTexts = cloneMatrix(state.cellTexts);
+      state.cellDisplay = cloneMatrix(state.cellTexts);
+
       extractSheetColors();
       updateHeaderUI();
       updateFormulaBar();
@@ -969,16 +1080,18 @@
     }
 
     /* =========================================================================
-       5. 1:1 EXACT SQUARE CANVAS SIZING & RENDERING (ZERO RESIZE OBSERVER)
+       5. CANVAS SIZING & 60FPS RENDERING (ZERO RESIZE OBSERVER)
        ========================================================================= */
-    function getCellPx() {
-      return Math.max(8, Math.round(24 * state.zoom));
+    function getCellDims() {
+      const ch = Math.max(10, Math.round(24 * state.zoom));
+      const cw = state.isSquareCells ? ch : Math.max(36, Math.round(72 * state.zoom));
+      return { cw, ch };
     }
 
     function syncCanvasSizes() {
-      const cellPx = getCellPx();
-      const gridW = state.cols * cellPx;
-      const gridH = state.rows * cellPx;
+      const { cw, ch } = getCellDims();
+      const gridW = state.cols * cw;
+      const gridH = state.rows * ch;
 
       gridCanvas.width = gridW;
       gridCanvas.height = gridH;
@@ -997,10 +1110,10 @@
     }
 
     function renderAllCanvases() {
-      const cellPx = getCellPx();
-      const gridW = state.cols * cellPx;
-      const gridH = state.rows * cellPx;
-      const focus = state.hoverCell || state.activeCell;
+      const { cw, ch } = getCellDims();
+      const gridW = state.cols * cw;
+      const gridH = state.rows * ch;
+      const focus = (state.appMode === 'sheet') ? state.activeCell : (state.hoverCell || state.activeCell);
 
       // 1. Column Header Canvas (A, B, C...)
       colCtx.fillStyle = '#f8f9fa';
@@ -1010,20 +1123,20 @@
       colCtx.textBaseline = 'middle';
 
       for (let c = 0; c < state.cols; c++) {
-        const x = c * cellPx;
+        const x = c * cw;
         const isSel = focus && focus.c === c;
         if (isSel) {
           colCtx.fillStyle = '#e8f0fe';
-          colCtx.fillRect(x, 0, cellPx, 26);
+          colCtx.fillRect(x, 0, cw, 26);
         }
         colCtx.fillStyle = isSel ? '#1a73e8' : '#5f6368';
-        colCtx.fillText(colToLetter(state.startCol + c), x + cellPx / 2, 13.5);
+        colCtx.fillText(colToLetter(state.startCol + c), x + cw / 2, 13.5);
 
         colCtx.strokeStyle = '#dadce0';
         colCtx.lineWidth = 1;
         colCtx.beginPath();
-        colCtx.moveTo(x + cellPx - 0.5, 0);
-        colCtx.lineTo(x + cellPx - 0.5, 26);
+        colCtx.moveTo(x + cw - 0.5, 0);
+        colCtx.lineTo(x + cw - 0.5, 26);
         colCtx.stroke();
       }
 
@@ -1035,20 +1148,20 @@
       rowCtx.textBaseline = 'middle';
 
       for (let r = 0; r < state.rows; r++) {
-        const y = r * cellPx;
+        const y = r * ch;
         const isSel = focus && focus.r === r;
         if (isSel) {
           rowCtx.fillStyle = '#e8f0fe';
-          rowCtx.fillRect(0, y, 42, cellPx);
+          rowCtx.fillRect(0, y, 42, ch);
         }
         rowCtx.fillStyle = isSel ? '#1a73e8' : '#5f6368';
-        rowCtx.fillText(String(state.startRow + r), 21, y + cellPx / 2 + 0.5);
+        rowCtx.fillText(String(state.startRow + r), 21, y + ch / 2 + 0.5);
 
         rowCtx.strokeStyle = '#dadce0';
         rowCtx.lineWidth = 1;
         rowCtx.beginPath();
-        rowCtx.moveTo(0, y + cellPx - 0.5);
-        rowCtx.lineTo(42, y + cellPx - 0.5);
+        rowCtx.moveTo(0, y + ch - 0.5);
+        rowCtx.lineTo(42, y + ch - 0.5);
         rowCtx.stroke();
       }
 
@@ -1079,45 +1192,57 @@
 
       // Cells + Adaptive Contrast Gridlines
       for (let r = 0; r < state.rows; r++) {
-        const y = r * cellPx;
+        const y = r * ch;
         for (let c = 0; c < state.cols; c++) {
-          const x = c * cellPx;
+          const x = c * cw;
           const hex = state.grid[r][c];
           if (hex) {
             gridCtx.fillStyle = hex;
-            gridCtx.fillRect(x, y, cellPx, cellPx);
+            gridCtx.fillRect(x, y, cw, ch);
           }
           if (state.showGridlines) {
             gridCtx.strokeStyle = getLuminance(hex) < 0.35 ? 'rgba(255, 255, 255, 0.22)' : '#e0e0e0';
             gridCtx.lineWidth = 1;
-            gridCtx.strokeRect(x + 0.5, y + 0.5, cellPx - 1, cellPx - 1);
+            gridCtx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1);
           }
         }
       }
 
-      // Cell Text / Numbers
-      if (state.showCellText && cellPx >= 12) {
-        const fontSize = Math.max(9, Math.min(13, Math.floor(cellPx * 0.46)));
-        gridCtx.font = `600 ${fontSize}px Prompt, sans-serif`;
-        gridCtx.textAlign = 'center';
+      // Cell Text / Numbers / Values
+      if (state.showCellText && ch >= 12) {
+        const fontSize = Math.max(9, Math.min(13, Math.floor(ch * 0.48)));
+        gridCtx.font = `500 ${fontSize}px Prompt, sans-serif`;
         gridCtx.textBaseline = 'middle';
         for (let r = 0; r < state.rows; r++) {
-          const y = r * cellPx;
+          const y = r * ch;
           for (let c = 0; c < state.cols; c++) {
-            const txt = state.cellTexts[r]?.[c];
-            if (txt) {
+            const raw = state.cellTexts[r]?.[c] || '';
+            const disp = state.cellDisplay[r]?.[c] || raw;
+            if (disp) {
+              const x = c * cw;
               const hex = state.grid[r][c];
-              gridCtx.fillStyle = getLuminance(hex) < 0.42 ? 'rgba(255,255,255,0.9)' : 'rgba(32,33,36,0.8)';
-              gridCtx.fillText(txt.slice(0, 3), c * cellPx + cellPx / 2, y + cellPx / 2 + 0.5);
+              gridCtx.save();
+              gridCtx.beginPath();
+              gridCtx.rect(x + 2, y + 1, cw - 4, ch - 2);
+              gridCtx.clip();
+              gridCtx.fillStyle = getLuminance(hex) < 0.42 ? 'rgba(255,255,255,0.92)' : 'rgba(32,33,36,0.88)';
+              if (state.isSquareCells) {
+                gridCtx.textAlign = 'center';
+                gridCtx.fillText(String(disp).slice(0, 4), x + cw / 2, y + ch / 2 + 0.5);
+              } else {
+                gridCtx.textAlign = 'left';
+                gridCtx.fillText(String(disp), x + 4, y + ch / 2 + 0.5);
+              }
+              gridCtx.restore();
             }
           }
         }
       }
 
-      // Symmetry Axes
-      if (state.symmetry !== 'none') {
+      // Symmetry Axes (in Paint mode)
+      if (state.appMode === 'paint' && state.symmetry !== 'none') {
         gridCtx.save();
-        gridCtx.strokeStyle = 'rgba(217, 48, 37, 0.75)';
+        gridCtx.strokeStyle = 'rgba(24, 128, 56, 0.78)';
         gridCtx.lineWidth = 2;
         gridCtx.setLineDash([5, 4]);
         if (state.symmetry === 'h' || state.symmetry === '4way') {
@@ -1144,23 +1269,25 @@
         for (const [pr, pc] of preview) {
           for (const [mr, mc] of getSymmetricPoints(pr, pc)) {
             if (mr >= 0 && mr < state.rows && mc >= 0 && mc < state.cols) {
-              gridCtx.fillRect(mc * cellPx, mr * cellPx, cellPx, cellPx);
+              gridCtx.fillRect(mc * cw, mr * ch, cw, ch);
             }
           }
         }
         gridCtx.restore();
       }
 
-      // Google Sheets Blue Active Cell Highlight (#1a73e8)
+      // Google Sheets Blue Active Cell Highlight (#1a73e8) + Fill Handle Square
       if (focus && focus.r >= 0 && focus.r < state.rows && focus.c >= 0 && focus.c < state.cols) {
-        const size = (state.tool === 'brush' || state.tool === 'eraser') ? state.brushSize : 1;
+        const useBrushSize = (state.appMode === 'paint' && (state.tool === 'brush' || state.tool === 'eraser'));
+        const size = useBrushSize ? state.brushSize : 1;
         const offset = Math.floor(size / 2);
-        const pts = getSymmetricPoints(focus.r, focus.c);
+        const pts = (state.appMode === 'paint') ? getSymmetricPoints(focus.r, focus.c) : [[focus.r, focus.c]];
+
         pts.forEach(([pr, pc], i) => {
-          const bx = (pc - offset) * cellPx;
-          const by = (pr - offset) * cellPx;
-          const bw = size * cellPx;
-          const bh = size * cellPx;
+          const bx = (pc - offset) * cw;
+          const by = (pr - offset) * ch;
+          const bw = size * cw;
+          const bh = size * ch;
           gridCtx.strokeStyle = '#1a73e8';
           gridCtx.lineWidth = 2;
           gridCtx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
@@ -1173,7 +1300,7 @@
     }
 
     /* =========================================================================
-       6. SAFE DRAWING ALGORITHMS (STRICT LOOP GUARDS & INPUT VALIDATION)
+       6. SAFE DRAWING & CELL EDITING ALGORITHMS
        ========================================================================= */
     function getSymmetricPoints(r, c) {
       const pts = [[r, c]];
@@ -1195,10 +1322,18 @@
       const normalized = hexVal === '#ffffff' ? null : normalizeHex(hexVal);
       if (state.grid[r][c] === normalized) return false;
       state.grid[r][c] = normalized;
-      const key = `${r},${c}`;
-      const base = state.lastSyncedGrid[r]?.[c] || null;
-      if (normalized !== base) state.dirtyCells.add(key);
-      else state.dirtyCells.delete(key);
+      updateDirtyForCell(r, c);
+      return true;
+    }
+
+    function setCellText(r, c, newText) {
+      if (!Number.isInteger(r) || !Number.isInteger(c)) return false;
+      if (r < 0 || r >= state.rows || c < 0 || c >= state.cols) return false;
+      const val = String(newText ?? '');
+      if ((state.cellTexts[r][c] || '') === val) return false;
+      state.cellTexts[r][c] = val;
+      state.cellDisplay[r][c] = val;
+      updateDirtyForCell(r, c);
       return true;
     }
 
@@ -1225,9 +1360,8 @@
       let sr = r0 < r1 ? 1 : -1;
       let sc = c0 < c1 ? 1 : -1;
       let err = dc - dr;
-      let r = r0;
-      let c = c0;
-      const maxSteps = state.rows + state.cols + 16;
+      let r = r0, c = c0;
+      const maxSteps = state.rows + state.cols + 20;
       let guard = 0;
       while (guard++ < maxSteps) {
         cells.push([r, c]);
@@ -1266,9 +1400,7 @@
       const visited = new Uint8Array(total);
       const queue = [startR * state.cols + startC];
       visited[startR * state.cols + startC] = 1;
-      let head = 0;
-      let guard = 0;
-      let changed = false;
+      let head = 0, guard = 0, changed = false;
 
       while (head < queue.length && guard++ < total) {
         const idx = queue[head++];
@@ -1306,19 +1438,43 @@
 
     function undo() {
       if (state.undoStack.length === 0) return;
-      state.redoStack.push(cloneGrid(state.grid));
-      state.grid = state.undoStack.pop();
+      state.redoStack.push(takeSnapshot());
+      const prev = state.undoStack.pop();
+      state.grid = prev.grid;
+      state.cellTexts = prev.texts;
+      state.cellDisplay = cloneMatrix(prev.texts);
       recomputeDirtyCells();
+      extractSheetColors();
       updateFormulaBar();
       updateUndoRedoButtons();
       scheduleRender();
+      scheduleAutoSync();
     }
 
     function redo() {
       if (state.redoStack.length === 0) return;
-      state.undoStack.push(cloneGrid(state.grid));
-      state.grid = state.redoStack.pop();
+      state.undoStack.push(takeSnapshot());
+      const next = state.redoStack.pop();
+      state.grid = next.grid;
+      state.cellTexts = next.texts;
+      state.cellDisplay = cloneMatrix(next.texts);
       recomputeDirtyCells();
+      extractSheetColors();
+      updateFormulaBar();
+      updateUndoRedoButtons();
+      scheduleRender();
+      scheduleAutoSync();
+    }
+
+    function redo() {
+      if (state.redoStack.length === 0) return;
+      state.undoStack.push(takeSnapshot());
+      const next = state.redoStack.pop();
+      state.grid = next.grid;
+      state.cellTexts = next.texts;
+      state.cellDisplay = cloneMatrix(next.texts);
+      recomputeDirtyCells();
+      extractSheetColors();
       updateFormulaBar();
       updateUndoRedoButtons();
       scheduleRender();
@@ -1330,13 +1486,13 @@
     }
 
     /* =========================================================================
-       7. POINTER, TOUCH & GESTURE HANDLING (CLEAN WINDOW RESET)
+       7. POINTER, TOUCH, GESTURES & INLINE CELL EDITING
        ========================================================================= */
     function clientToCell(clientX, clientY) {
       const rect = gridCanvas.getBoundingClientRect();
-      const cellPx = getCellPx();
-      const c = Math.floor((clientX - rect.left) / cellPx);
-      const r = Math.floor((clientY - rect.top) / cellPx);
+      const { cw, ch } = getCellDims();
+      const c = Math.floor((clientX - rect.left) / cw);
+      const r = Math.floor((clientY - rect.top) / ch);
       if (r < 0 || r >= state.rows || c < 0 || c >= state.cols) return null;
       return { r, c };
     }
@@ -1353,26 +1509,29 @@
       pointerState.pinchStart = null;
       pointerState.snapshot = null;
       pointerState.strokeChanged = false;
-      updateGridCursor();
+      updateGridCursorAndTouch();
     }
 
     window.addEventListener('pointerup', resetAllPointerState);
-    window.addEventListener('pointercancel', resetAllPointerState);
     window.addEventListener('blur', resetAllPointerState);
+
+    // BUG FIX #4: Only remove the cancelled pointerId instead of wiping all pointers
+    window.addEventListener('pointercancel', e => {
+      pointerState.activePointers.delete(e.pointerId);
+      if (pointerState.activePointers.size === 0) {
+        resetAllPointerState();
+      }
+    });
 
     gridCanvas.addEventListener('contextmenu', e => e.preventDefault());
 
     gridCanvas.addEventListener('pointerdown', e => {
       e.stopPropagation();
-      try { gridCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      if (state.editingCell) commitInlineEdit();
 
       const now = performance.now();
       pointerState.activePointers.set(e.pointerId, {
-        x: e.clientX,
-        y: e.clientY,
-        startX: e.clientX,
-        startY: e.clientY,
-        type: e.pointerType
+        x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, type: e.pointerType
       });
 
       if (pointerState.activePointers.size === 1) {
@@ -1383,10 +1542,11 @@
         pointerState.maxPointers = Math.max(pointerState.maxPointers, pointerState.activePointers.size);
       }
 
-      // Multi-finger pinch/scroll
-      if (pointerState.activePointers.size >= 2) {
+      // Multi-finger pinch/scroll in Paint mode
+      if (pointerState.activePointers.size >= 2 && state.appMode === 'paint') {
         if (pointerState.snapshot && (pointerState.isDrawing || now - pointerState.startTime < 140)) {
-          state.grid = pointerState.snapshot;
+          state.grid = pointerState.snapshot.grid;
+          state.cellTexts = pointerState.snapshot.texts;
           recomputeDirtyCells();
           scheduleRender();
         }
@@ -1411,16 +1571,14 @@
         return;
       }
 
-      // Panning (Hand tool, Spacebar, middle mouse, or finger while Stylus-only mode active)
+      // Panning (Hand tool, Spacebar, middle mouse, or finger in Stylus-only mode)
       const fingerInStylusMode = state.palmRejection && e.pointerType === 'touch';
-      if (state.tool === 'hand' || state.spaceDown || (e.pointerType === 'mouse' && e.button === 1) || fingerInStylusMode) {
+      if (state.tool === 'hand' || state.spaceDown || (e.pointerType === 'mouse' && e.button === 1) || (state.appMode === 'paint' && fingerInStylusMode)) {
+        try { gridCanvas.setPointerCapture(e.pointerId); } catch (_) {}
         pointerState.isPanning = true;
         pointerState.mode = 'pan';
         pointerState.panStart = {
-          x: e.clientX,
-          y: e.clientY,
-          scrollLeft: scroller.scrollLeft,
-          scrollTop: scroller.scrollTop
+          x: e.clientX, y: e.clientY, scrollLeft: scroller.scrollLeft, scrollTop: scroller.scrollTop
         };
         gridCanvas.style.cursor = 'grabbing';
         return;
@@ -1429,6 +1587,23 @@
       const cell = clientToCell(e.clientX, e.clientY);
       if (!cell) return;
 
+      // MODE 1: SHEET MODE (Select cell, scroll freely)
+      if (state.appMode === 'sheet') {
+        state.activeCell = cell;
+        updateFormulaBar();
+        scheduleRender();
+        return;
+      }
+
+      // MODE 2: TAP MODE (Tap-to-Color, scroll freely without smudging)
+      if (state.appMode === 'tap') {
+        pointerState.mode = 'tap_candidate';
+        pointerState.lastCell = cell;
+        return;
+      }
+
+      // MODE 3: PAINT MODE (Continuous Drag)
+      try { gridCanvas.setPointerCapture(e.pointerId); } catch (_) {}
       state.activeCell = cell;
       updateFormulaBar();
 
@@ -1444,7 +1619,7 @@
         return;
       }
 
-      pointerState.snapshot = cloneGrid(state.grid);
+      pointerState.snapshot = takeSnapshot();
       pointerState.strokeChanged = false;
 
       if (state.tool === 'fill') {
@@ -1455,6 +1630,7 @@
         if (changed) {
           pushUndo(pointerState.snapshot);
           updateSyncLabels();
+          extractSheetColors();
           updateFormulaBar();
           scheduleAutoSync();
           scheduleRender();
@@ -1471,7 +1647,8 @@
         return;
       }
 
-      // Brush or Eraser
+      // Continuous Brush or Eraser
+      cancelPendingAutoSync();
       pointerState.isDrawing = true;
       pointerState.mode = 'draw';
       pointerState.lastCell = cell;
@@ -1489,7 +1666,7 @@
       if (cell) {
         if (!state.hoverCell || state.hoverCell.r !== cell.r || state.hoverCell.c !== cell.c) {
           state.hoverCell = cell;
-          updateFormulaBar();
+          if (state.appMode !== 'sheet') updateFormulaBar();
           if (pointerState.mode === 'idle') scheduleRender();
         }
       }
@@ -1546,6 +1723,33 @@
       e.stopPropagation();
       pointerState.activePointers.delete(e.pointerId);
 
+      // Tap Mode: execute only if clean tap (< 8px movement)
+      if (pointerState.mode === 'tap_candidate' && pointerState.maxMove < 8 && pointerState.lastCell) {
+        const { r, c } = pointerState.lastCell;
+        state.activeCell = { r, c };
+
+        if (state.tool === 'eyedropper') {
+          pickColorAt(r, c);
+        } else if (state.readOnly) {
+          showToast('ชีตนี้เป็นสิทธิ์ "ดูอย่างเดียว"');
+        } else {
+          const snap = takeSnapshot();
+          let changed = false;
+          if (state.tool === 'fill') changed = floodFill(r, c, state.color);
+          else if (state.tool === 'eraser') changed = paintCell(r, c, null);
+          else changed = paintCell(r, c, state.color);
+
+          if (changed) {
+            pushUndo(snap);
+            updateSyncLabels();
+            extractSheetColors();
+            scheduleAutoSync();
+          }
+        }
+        updateFormulaBar();
+      }
+
+      // Shape Commit (BUG FIX #5: update Formula Bar & Sheet Colors)
       if (pointerState.mode === 'shape' && pointerState.shapeStart && pointerState.shapeEnd) {
         const cells = computeShapeCells(pointerState.shapeStart, pointerState.shapeEnd, state.tool, state.rectFilled);
         let changed = false;
@@ -1557,12 +1761,15 @@
         if (changed) {
           pushUndo(pointerState.snapshot);
           updateSyncLabels();
+          extractSheetColors();
+          updateFormulaBar();
           scheduleAutoSync();
         }
       }
 
       if (pointerState.mode === 'draw' && pointerState.strokeChanged) {
         pushUndo(pointerState.snapshot);
+        extractSheetColors();
         scheduleAutoSync();
       }
 
@@ -1577,13 +1784,132 @@
       }
     });
 
+    // Double-click cell in Sheet Mode for Inline Editing
+    gridCanvas.addEventListener('dblclick', e => {
+      if (state.appMode !== 'sheet') return;
+      const cell = clientToCell(e.clientX, e.clientY);
+      if (cell) openInlineEdit(cell.r, cell.c);
+    });
+
+    function openInlineEdit(r, c, initialChar = null) {
+      if (state.readOnly) { showToast('ชีตนี้เป็นสิทธิ์ "ดูอย่างเดียว"'); return; }
+      const { cw, ch } = getCellDims();
+      state.editingCell = { r, c };
+      inlineCellInput.style.left = (42 + c * cw) + 'px';
+      inlineCellInput.style.top = (26 + r * ch) + 'px';
+      inlineCellInput.style.width = Math.max(cw, 90) + 'px';
+      inlineCellInput.style.height = ch + 'px';
+      inlineCellInput.value = initialChar !== null ? initialChar : (state.cellTexts[r]?.[c] || '');
+      inlineCellInput.classList.remove('hidden');
+      inlineCellInput.focus();
+      if (initialChar === null) inlineCellInput.select();
+    }
+
+    function commitInlineEdit() {
+      if (!state.editingCell) return;
+      const { r, c } = state.editingCell;
+      const val = inlineCellInput.value;
+      state.editingCell = null;
+      inlineCellInput.classList.add('hidden');
+
+      if ((state.cellTexts[r]?.[c] || '') !== val) {
+        const snap = takeSnapshot();
+        if (setCellText(r, c, val)) {
+          pushUndo(snap);
+          updateSyncLabels();
+          scheduleAutoSync();
+        }
+      }
+      updateFormulaBar();
+      scheduleRender();
+    }
+
+    inlineCellInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitInlineEdit();
+        moveActiveCell(1, 0);
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        commitInlineEdit();
+        moveActiveCell(0, e.shiftKey ? -1 : 1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        state.editingCell = null;
+        inlineCellInput.classList.add('hidden');
+        scheduleRender();
+      }
+    });
+
+    inlineCellInput.addEventListener('blur', () => {
+      if (state.editingCell) commitInlineEdit();
+    });
+
+    // Editable Formula Bar (fx)
+    formulaInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.readOnly) { showToast('ชีตนี้เป็นสิทธิ์ "ดูอย่างเดียว"'); return; }
+        const { r, c } = state.activeCell;
+        const snap = takeSnapshot();
+        if (setCellText(r, c, formulaInput.value)) {
+          pushUndo(snap);
+          updateSyncLabels();
+          scheduleAutoSync();
+        }
+        formulaInput.blur();
+        moveActiveCell(1, 0);
+      } else if (e.key === 'Escape') {
+        formulaInput.blur();
+        updateFormulaBar();
+      }
+    });
+
+    function moveActiveCell(dr, dc) {
+      state.activeCell = {
+        r: Math.max(0, Math.min(state.rows - 1, state.activeCell.r + dr)),
+        c: Math.max(0, Math.min(state.cols - 1, state.activeCell.c + dc))
+      };
+      updateFormulaBar();
+      scheduleRender();
+    }
+
     // Keyboard shortcuts
     window.addEventListener('keydown', e => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Space') { e.preventDefault(); state.spaceDown = true; updateGridCursor(); return; }
+      if (e.code === 'Space') { e.preventDefault(); state.spaceDown = true; updateGridCursorAndTouch(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+
+      if (state.appMode === 'sheet') {
+        if (e.key === 'ArrowUp') { e.preventDefault(); moveActiveCell(-1, 0); return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); moveActiveCell(1, 0); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); moveActiveCell(0, -1); return; }
+        if (e.key === 'ArrowRight') { e.preventDefault(); moveActiveCell(0, 1); return; }
+        if (e.key === 'Tab') { e.preventDefault(); moveActiveCell(0, e.shiftKey ? -1 : 1); return; }
+        if (e.key === 'Enter') { e.preventDefault(); openInlineEdit(state.activeCell.r, state.activeCell.c); return; }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          if (!state.readOnly) {
+            const snap = takeSnapshot();
+            if (setCellText(state.activeCell.r, state.activeCell.c, '')) {
+              pushUndo(snap);
+              updateSyncLabels();
+              updateFormulaBar();
+              scheduleAutoSync();
+              scheduleRender();
+            }
+          }
+          return;
+        }
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          openInlineEdit(state.activeCell.r, state.activeCell.c, e.key);
+          return;
+        }
+      }
+
       const k = e.key.toLowerCase();
       if (k === 'b') setTool('brush');
       else if (k === 'e') setTool('eraser');
@@ -1596,24 +1922,51 @@
     });
 
     window.addEventListener('keyup', e => {
-      if (e.code === 'Space') { state.spaceDown = false; updateGridCursor(); }
+      if (e.code === 'Space') { state.spaceDown = false; updateGridCursorAndTouch(); }
     });
 
     /* =========================================================================
-       8. TOOLS, COLORS & UI SYNC
+       8. MODES, TOOLS, COLORS & UI SYNC
        ========================================================================= */
-    function updateGridCursor() {
-      if (state.spaceDown || state.tool === 'hand') gridCanvas.style.cursor = 'grab';
-      else if (state.tool === 'eyedropper') gridCanvas.style.cursor = 'copy';
-      else gridCanvas.style.cursor = 'crosshair';
+    function updateGridCursorAndTouch() {
+      gridCanvas.classList.remove('mode-paint', 'mode-tap', 'mode-sheet', 'mode-hand');
+      if (state.spaceDown || state.tool === 'hand') {
+        gridCanvas.classList.add('mode-hand');
+        gridCanvas.style.cursor = 'grab';
+      } else if (state.appMode === 'sheet') {
+        gridCanvas.classList.add('mode-sheet');
+        gridCanvas.style.cursor = 'cell';
+      } else if (state.appMode === 'tap') {
+        gridCanvas.classList.add('mode-tap');
+        gridCanvas.style.cursor = state.tool === 'eyedropper' ? 'copy' : 'pointer';
+      } else {
+        gridCanvas.classList.add('mode-paint');
+        gridCanvas.style.cursor = state.tool === 'eyedropper' ? 'copy' : 'crosshair';
+      }
+    }
+
+    function setAppMode(m) {
+      if (state.editingCell) commitInlineEdit();
+      state.appMode = m;
+      document.querySelectorAll('.mode-pill').forEach(btn => {
+        const act = btn.dataset.mode === m;
+        btn.classList.toggle('bg-white', act);
+        btn.classList.toggle('text-brand-600', act);
+        btn.classList.toggle('shadow-sm', act);
+        btn.classList.toggle('text-slate-600', !act);
+      });
+      updateGridCursorAndTouch();
+      updateFormulaBar();
+      scheduleRender();
     }
 
     function setTool(t) {
       state.tool = t;
+      if (state.appMode === 'sheet' && t !== 'hand') setAppMode('paint');
       document.querySelectorAll('[data-tool]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tool === t);
       });
-      updateGridCursor();
+      updateGridCursorAndTouch();
       scheduleRender();
     }
 
@@ -1625,6 +1978,13 @@
       setTool('rect');
       document.getElementById('rectModeTextDesktop').textContent = state.rectFilled ? 'ทึบ' : 'โปร่ง';
       document.getElementById('rectIconDesktop').setAttribute('fill', state.rectFilled ? 'currentColor' : 'none');
+    }
+
+    function toggleCellAspect() {
+      state.isSquareCells = !state.isSquareCells;
+      document.getElementById('btnAspectDesktop').textContent = state.isSquareCells ? '🟩 จัตุรัส 1:1' : '📄 ช่องชีตมาตรฐาน';
+      syncCanvasSizes();
+      scheduleRender();
     }
 
     function selectColor(hex, notify = true) {
@@ -1671,7 +2031,6 @@
       syncCanvasSizes();
       scheduleRender();
     }
-
     function changeZoom(delta) { setZoom(state.zoom + delta); }
     function resetZoom() { setZoom(1); }
 
@@ -1709,30 +2068,27 @@
     }
 
     function updateFormulaBar() {
-      const cell = state.hoverCell || state.activeCell;
+      const cell = (state.appMode === 'sheet') ? state.activeCell : (state.hoverCell || state.activeCell);
       if (!cell || cell.r >= state.rows || cell.c >= state.cols) return;
       document.getElementById('formulaCellCoord').textContent = formatCellRef(cell.r, cell.c);
       const hex = state.grid[cell.r]?.[cell.c] || null;
       const txt = state.cellTexts[cell.r]?.[cell.c] || '';
       document.getElementById('formulaColorChip').style.backgroundColor = hex || '#ffffff';
-      const parts = [hex ? `สี ${hex.toUpperCase()}` : 'ว่าง (#FFFFFF)'];
-      if (txt) parts.push(`ค่า: "${txt}"`);
-      parts.push(`[${state.rows}×${state.cols}]`);
-      document.getElementById('formulaCellInfo').textContent = parts.join(' • ');
+      if (document.activeElement !== formulaInput) {
+        formulaInput.value = txt;
+      }
     }
 
     function updateHeaderUI() {
       document.getElementById('projectNameDesktop').textContent = state.projectName;
       document.getElementById('projectNameMobile').textContent = state.projectName;
       document.getElementById('statusDotDesktop').className = state.mode === 'sheets'
-        ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0'
-        : 'w-2.5 h-2.5 rounded-full bg-brand-600 shrink-0';
+        ? 'w-2.5 h-2.5 rounded-full bg-brand-500 shrink-0'
+        : 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
 
       document.getElementById('readOnlyBadgeDesktop').classList.toggle('hidden', !state.readOnly);
       document.getElementById('btnDemoFriend').classList.toggle('hidden', state.mode !== 'demo');
-
-      const tabOpts = state.sheetTabs.map(t => `<option value="${escapeHtml(t.title)}" ${t.title === state.activeSheetTab ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('');
-      document.getElementById('sheetTabSelectDesktop').innerHTML = tabOpts;
+      document.getElementById('btnAspectDesktop').textContent = state.isSquareCells ? '🟩 จัตุรัส 1:1' : '📄 ช่องชีตมาตรฐาน';
 
       document.getElementById('bottomSheetTabs').innerHTML = state.sheetTabs.map(t => {
         const act = t.title === state.activeSheetTab;
@@ -1750,213 +2106,66 @@
       const n = state.dirtyCells.size;
       document.getElementById('syncLabelDesktop').textContent = `ซิงก์ (${n})`;
       document.getElementById('syncLabelMobile').textContent = `ซิงก์ (${n})`;
+      if (!state.isSyncing && state.syncStatus !== 'error') {
+        if (state.readOnly) state.syncStatus = 'readonly';
+        else if (n > 0) state.syncStatus = 'pending';
+        else if (state.lastSyncTimeStr) state.syncStatus = 'synced';
+        else state.syncStatus = 'idle';
+      }
+      updateSyncStatusUI();
     }
 
-    /* =========================================================================
-       9. MODALS: TOOLS, PROJECT PICKER, MOBILE MENU, API SETTINGS
-       ========================================================================= */
-    function openToolModal(tab) {
-      const modal = document.getElementById('toolModal');
-      const title = document.getElementById('toolModalTitle');
-      const tabsBar = document.getElementById('toolModalTabs');
-      const body = document.getElementById('toolModalBody');
+    function updateSyncStatusUI(customMsg = null) {
+      const n = state.dirtyCells.size;
+      const isDemo = state.mode === 'demo';
+      let text = '';
+      let dotClass = 'w-2 h-2 rounded-full shrink-0 ';
+      let desktopBorder = 'border-sheet-border bg-sheet-header text-slate-600';
 
-      const showTabs = tab !== 'palette';
-      tabsBar.classList.toggle('hidden', !showTabs);
-      if (showTabs) {
-        tabsBar.querySelectorAll('.tmod-tab').forEach(b => {
-          const act = b.dataset.tmod === tab;
-          b.className = `tmod-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${act ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 border border-slate-200'}`;
-        });
+      if (customMsg) {
+        text = customMsg;
+        dotClass += 'bg-amber-500 animate-pulse';
+        desktopBorder = 'border-amber-200 bg-amber-50 text-amber-800';
+      } else if (state.readOnly) {
+        text = 'ดูอย่างเดียว (ไม่ซิงก์)';
+        dotClass += 'bg-amber-500';
+        desktopBorder = 'border-amber-200 bg-amber-50 text-amber-800';
+      } else if (state.syncStatus === 'syncing') {
+        text = isDemo ? 'กำลังซิงก์จำลอง...' : 'กำลังอัปเดตลงชีตจริง...';
+        dotClass += 'bg-blue-500 animate-ping';
+        desktopBorder = 'border-blue-200 bg-blue-50 text-blue-700';
+      } else if (state.syncStatus === 'error') {
+        text = 'ซิงก์ไม่สำเร็จ - กดลองใหม่';
+        dotClass += 'bg-red-500';
+        desktopBorder = 'border-red-200 bg-red-50 text-red-700';
+      } else if (state.syncStatus === 'pending' && n > 0) {
+        text = state.autoSync ? `รอซิงก์ (${n} ช่อง)...` : `รอส่ง ${n} ช่อง (Auto-Sync ปิด)`;
+        dotClass += 'bg-amber-500 animate-pulse';
+        desktopBorder = 'border-amber-200 bg-amber-50 text-amber-800';
+      } else if (state.syncStatus === 'synced' && state.lastSyncTimeStr) {
+        text = isDemo ? `ซิงก์จำลองแล้ว ${state.lastSyncTimeStr}` : `อัปเดตไฟล์จริงแล้ว ${state.lastSyncTimeStr}`;
+        dotClass += 'bg-brand-500';
+        desktopBorder = 'border-brand-100 bg-brand-50 text-brand-700';
+      } else {
+        const sec = (state.autoSyncDelay / 1000).toFixed(1);
+        text = state.autoSync ? `พร้อมซิงก์อัตโนมัติ (${sec} วิ)` : 'Auto-Sync ปิดอยู่';
+        dotClass += state.autoSync ? 'bg-brand-500' : 'bg-slate-400';
       }
 
-      if (tab === 'palette') {
-        title.textContent = 'จานสี Google Sheets มาตรฐาน (48 สี)';
-        body.innerHTML = `
-          <div class="grid grid-cols-8 gap-1.5">
-            ${GOOGLE_SHEETS_48_COLORS.map(hex => {
-              const sel = state.color === hex ? 'selected' : '';
-              return `<button onclick="selectColor('${hex}', true); closeToolModal();" style="background:${hex}" class="swatch-btn aspect-square rounded-lg border border-black/15 ${sel}"></button>`;
-            }).join('')}
-          </div>
-        `;
-      } else if (tab === 'more') {
-        title.textContent = 'เครื่องมือรูปทรง';
-        body.innerHTML = `
-          <div class="grid grid-cols-3 gap-2">
-            <button onclick="setTool('line'); closeToolModal();" class="p-3 rounded-xl border border-slate-200 hover:bg-brand-50 text-xs font-semibold text-center">📏 เส้นตรง</button>
-            <button onclick="state.rectFilled=false; setTool('rect'); closeToolModal();" class="p-3 rounded-xl border border-slate-200 hover:bg-brand-50 text-xs font-semibold text-center">⬜ สี่เหลี่ยมโปร่ง</button>
-            <button onclick="state.rectFilled=true; setTool('rect'); closeToolModal();" class="p-3 rounded-xl border border-slate-200 hover:bg-brand-50 text-xs font-semibold text-center">🟥 สี่เหลี่ยมทึบ</button>
-          </div>
-        `;
-      } else if (tab === 'grid') {
-        title.textContent = 'ตั้งค่าตาราง & พิกัดเริ่มต้น';
-        body.innerHTML = `
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">แถว (5-80)</label>
-              <input id="inpRows" type="number" min="5" max="80" value="${state.rows}" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-bold text-center" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">คอลัมน์ (5-80)</label>
-              <input id="inpCols" type="number" min="5" max="80" value="${state.cols}" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-bold text-center" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">ช่องเริ่มต้น</label>
-              <input id="inpStartRef" type="text" value="${formatCellRef(0,0)}" placeholder="A1" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center uppercase" />
-            </div>
-          </div>
-          <button onclick="applyGridConfig()" class="w-full py-2.5 rounded-lg bg-brand-600 text-white text-xs font-semibold">อัปเดตขนาดตาราง</button>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="state.showGridlines=!state.showGridlines; scheduleRender(); openToolModal('grid');" class="py-2.5 px-3 rounded-lg border border-slate-200 text-xs font-semibold">
-              เส้นตาราง: ${state.showGridlines ? 'เปิด' : 'ปิด'}
-            </button>
-            <button onclick="state.showCellText=!state.showCellText; scheduleRender(); openToolModal('grid');" class="py-2.5 px-3 rounded-lg border border-slate-200 text-xs font-semibold">
-              ตัวเลขในช่อง: ${state.showCellText ? 'เปิด' : 'ปิด'}
-            </button>
-          </div>
-          <button onclick="makeSheetCellsSquare()" class="w-full py-2.5 rounded-lg border border-brand-200 bg-brand-50 text-brand-700 text-xs font-semibold">⬜ ปรับช่องใน Google Sheets เป็นจัตุรัส 24×24px</button>
-          <button onclick="clearAllColors()" class="w-full py-2.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-700 text-xs font-semibold">🗑️ ล้างสีทั้งหมดบนกระดาน</button>
-        `;
-      } else if (tab === 'trace') {
-        title.textContent = 'ลอกลายภาพต้นแบบ (Tracing Overlay)';
-        const t = state.trace;
-        body.innerHTML = `
-          <label class="block p-4 rounded-xl border-2 border-dashed border-slate-300 text-center cursor-pointer bg-slate-50">
-            <span class="text-xs font-semibold text-slate-700">${t.img ? 'เปลี่ยนภาพลอกลาย' : 'อัปโหลดภาพสำหรับลอกลาย'}</span>
-            <input type="file" accept="image/*" onchange="loadTraceFile(this)" class="hidden" />
-          </label>
-          ${t.img ? `
-            <div class="space-y-2.5">
-              <div class="flex justify-between text-xs"><span>ความโปร่งแสง</span><span>${t.opacity}%</span></div>
-              <input type="range" min="0" max="100" value="${t.opacity}" oninput="state.trace.opacity=+this.value; scheduleRender();" class="w-full accent-brand-600" />
-              <div class="flex justify-between text-xs"><span>ขนาดภาพ</span><span>${t.scale}%</span></div>
-              <input type="range" min="20" max="220" value="${t.scale}" oninput="state.trace.scale=+this.value; scheduleRender();" class="w-full accent-brand-600" />
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <span class="text-[11px] text-slate-500">เลื่อน X</span>
-                  <input type="range" min="-50" max="50" value="${t.offsetX}" oninput="state.trace.offsetX=+this.value; scheduleRender();" class="w-full accent-brand-600" />
-                </div>
-                <div>
-                  <span class="text-[11px] text-slate-500">เลื่อน Y</span>
-                  <input type="range" min="-50" max="50" value="${t.offsetY}" oninput="state.trace.offsetY=+this.value; scheduleRender();" class="w-full accent-brand-600" />
-                </div>
-              </div>
-              <button onclick="state.trace.img=null; scheduleRender(); openToolModal('trace');" class="w-full py-2 rounded-lg bg-red-50 text-brand-700 text-xs font-semibold">ลบภาพลอกลาย</button>
-            </div>
-          ` : ''}
-        `;
-      } else if (tab === 'import') {
-        title.textContent = 'แปลงรูปภาพลงตาราง (Image-to-Sheet)';
-        const imp = state.importStaging;
-        body.innerHTML = `
-          <label class="block p-4 rounded-xl border-2 border-dashed border-slate-300 text-center cursor-pointer bg-slate-50">
-            ${imp.dataUrl ? `<img src="${imp.dataUrl}" class="max-h-24 mx-auto rounded-lg mb-2" />` : ''}
-            <span class="text-xs font-semibold text-slate-700">${imp.img ? 'เปลี่ยนรูปภาพ' : 'เลือกรูปภาพ PNG / JPG'}</span>
-            <input type="file" accept="image/*" onchange="loadImportFile(this)" class="hidden" />
-          </label>
-          <div class="space-y-1.5 text-xs">
-            <button onclick="state.importStaging.mode='sheets48'; openToolModal('import');" class="w-full p-2.5 rounded-lg border text-left font-semibold ${imp.mode==='sheets48'?'border-brand-600 bg-brand-50 text-brand-700':'border-slate-200'}">🎨 จานสี Google Sheets 48 สี</button>
-            <button onclick="state.importStaging.mode='auto'; openToolModal('import');" class="w-full p-2.5 rounded-lg border text-left font-semibold ${imp.mode==='auto'?'border-brand-600 bg-brand-50 text-brand-700':'border-slate-200'}">✨ สีตรงจากภาพต้นฉบับ (อัตโนมัติ)</button>
-            <button onclick="state.importStaging.mode='custom'; openToolModal('import');" class="w-full p-2.5 rounded-lg border text-left font-semibold ${imp.mode==='custom'?'border-brand-600 bg-brand-50 text-brand-700':'border-slate-200'}">🧩 จำกัดจำนวนสี (${imp.maxColors} สี)</button>
-          </div>
-          ${imp.mode==='custom' ? `<input type="range" min="2" max="24" value="${imp.maxColors}" oninput="state.importStaging.maxColors=+this.value; openToolModal('import');" class="w-full accent-brand-600" />` : ''}
-          <button onclick="convertImageToGrid()" ${!imp.img ? 'disabled' : ''} class="w-full py-2.5 rounded-lg bg-brand-600 disabled:opacity-40 text-white text-xs font-semibold">แปลงลงตาราง (${state.rows}×${state.cols})</button>
-        `;
-      } else if (tab === 'export') {
-        title.textContent = 'บันทึกเป็นรูปภาพ PNG';
-        const ex = state.exportOpt;
-        body.innerHTML = `
-          <div class="grid grid-cols-3 gap-2">
-            ${[10, 20, 30].map(px => `<button onclick="state.exportOpt.cellPx=${px}; openToolModal('export');" class="py-2 rounded-lg border text-xs font-bold ${ex.cellPx===px?'bg-brand-600 text-white border-brand-600':'border-slate-200'}">${px} px/ช่อง</button>`).join('')}
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="state.exportOpt.includeGrid=!state.exportOpt.includeGrid; openToolModal('export');" class="py-2 px-3 rounded-lg border border-slate-200 text-xs font-semibold">เส้นตาราง: ${ex.includeGrid?'รวม':'ไม่รวม'}</button>
-            <button onclick="state.exportOpt.includeText=!state.exportOpt.includeText; openToolModal('export');" class="py-2 px-3 rounded-lg border border-slate-200 text-xs font-semibold">ตัวเลขในช่อง: ${ex.includeText?'รวม':'ไม่รวม'}</button>
-          </div>
-          <button onclick="downloadPng()" class="w-full py-2.5 rounded-lg bg-brand-600 text-white text-xs font-semibold">⬇️ ดาวน์โหลดไฟล์ .PNG</button>
-        `;
+      const dBadge = document.getElementById('syncStatusBadgeDesktop');
+      const dDot = document.getElementById('syncStatusDotDesktop');
+      const dTxt = document.getElementById('syncStatusTextDesktop');
+      if (dBadge && dDot && dTxt) {
+        dBadge.className = `hidden lg:inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-[11px] font-semibold whitespace-nowrap transition ${desktopBorder}`;
+        dDot.className = dotClass;
+        dTxt.textContent = text;
       }
 
-      modal.classList.remove('hidden');
-    }
-
-    function closeToolModal() {
-      document.getElementById('toolModal').classList.add('hidden');
-    }
-
-    function openProjectModal() {
-      document.getElementById('projectModal').classList.remove('hidden');
-      switchProjectTab(state.activeProjectTab);
-    }
-
-    function closeProjectModal() {
-      document.getElementById('projectModal').classList.add('hidden');
-    }
-
-    async function switchProjectTab(tab) {
-      state.activeProjectTab = tab;
-      document.querySelectorAll('.ptab-btn').forEach(b => {
-        const act = b.dataset.ptab === tab;
-        b.className = `ptab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${act ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`;
-      });
-      const body = document.getElementById('projectModalBody');
-
-      if (tab === 'demo') {
-        const items = [
-          { key: 'cat', icon: '🐱', name: 'แมวแดงพิกเซล (32×32)', desc: 'ภาพพิกเซลน้องแมว 32×32 พร้อมทดลองระบายสี สมมาตร และส่งออก PNG' },
-          { key: 'number', icon: '❤️', name: 'ระบายสีตามตัวเลข — หัวใจ (24×24)', desc: 'ตารางตัวเลข 1-4 ในแต่ละช่อง ระบายสีแล้วตัวเลขไม่หาย' },
-          { key: 'collab', icon: '👥', name: 'งานกลุ่มจำลองเพื่อนระบาย (28×28)', desc: 'กดจำลองเพื่อนระบาย หรือเปิด Auto-Pull เพื่อดูสีเพื่อนอัปเดตสด' }
-        ];
-        body.innerHTML = `<div class="space-y-2">${items.map(it => `
-          <button onclick="loadDemoProject('${it.key}'); closeProjectModal();" class="w-full p-3 rounded-xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50/40 flex items-start gap-3 text-left">
-            <span class="text-2xl">${it.icon}</span>
-            <div>
-              <div class="text-xs font-bold text-slate-900">${it.name}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${it.desc}</div>
-            </div>
-          </button>
-        `).join('')}</div>`;
-      } else if (tab === 'mine' || tab === 'shared') {
-        if (!state.accessToken) {
-          body.innerHTML = `
-            <div class="text-center py-8 space-y-3">
-              <div class="text-xs font-bold text-slate-800">กรุณาล็อคอิน Google เพื่อดูรายชื่อไฟล์</div>
-              <button onclick="handleGoogleAuth()" class="px-4 py-2 rounded-lg bg-brand-600 text-white text-xs font-semibold">ล็อคอิน Google</button>
-            </div>
-          `;
-          return;
-        }
-        body.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">กำลังโหลดรายชื่อ Google Sheets...</div>`;
-        try {
-          const files = await fetchDriveFiles(tab);
-          if (!files.length) {
-            body.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">ไม่พบไฟล์ Google Sheets ในหมวดนี้</div>`;
-            return;
-          }
-          body.innerHTML = `<div class="space-y-2">${files.map(f => {
-            const canEdit = f.capabilities?.canEdit !== false;
-            return `
-              <button onclick="openSpreadsheetById('${f.id}', '${escapeJs(f.name)}', ${canEdit})" class="w-full p-3 rounded-xl border border-slate-200 hover:border-brand-500 flex items-center justify-between gap-2 text-left">
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-slate-800 truncate">📊 ${escapeHtml(f.name)}</div>
-                  <div class="text-[11px] text-slate-400">ID: ${f.id.slice(0, 14)}...</div>
-                </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${canEdit ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${canEdit ? 'แก้ไขได้' : 'ดูอย่างเดียว'}</span>
-              </button>
-            `;
-          }).join('')}</div>`;
-        } catch (err) {
-          body.innerHTML = `<div class="py-8 text-center text-xs text-brand-600">โหลดรายชื่อไฟล์ไม่สำเร็จ: ${escapeHtml(err.message)}</div>`;
-        }
-      } else if (tab === 'link') {
-        body.innerHTML = `
-          <div class="space-y-3">
-            <label class="block text-xs font-bold text-slate-700">วางลิงก์ Google Sheets หรือ Spreadsheet ID</label>
-            <input id="inpSheetLink" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-            <button onclick="openPastedSheetLink()" class="w-full py-2.5 rounded-lg bg-brand-600 text-white text-xs font-semibold">เปิดไฟล์ Google Sheets</button>
-          </div>
-        `;
+      const mDot = document.getElementById('syncStatusDotMobile');
+      const mTxt = document.getElementById('syncStatusTextMobile');
+      if (mDot && mTxt) {
+        mDot.className = dotClass;
+        mTxt.textContent = text;
       }
     }
 
@@ -1970,11 +2179,22 @@
           </div>
           <button onclick="handleGoogleAuth()" class="px-3 py-2 rounded-lg bg-brand-600 text-white text-xs font-semibold shrink-0">${state.accessToken ? 'สลับบัญชี' : 'ล็อคอิน Google'}</button>
         </div>
+        <button onclick="toggleCellAspect(); closeMobileMenuModal();" class="w-full py-2.5 rounded-xl border border-slate-200 text-xs font-semibold">
+          ขนาดช่องตาราง: ${state.isSquareCells ? '🟩 จัตุรัส 1:1 (แตะเพื่อสลับเป็นช่องชีตปกติ)' : '📄 ช่องชีตมาตรฐาน (แตะเพื่อสลับเป็นจัตุรัส 1:1)'}
+        </button>
         <div class="space-y-2 text-xs">
           <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200">
-            <span class="font-semibold">Auto-Sync (ซิงก์อัตโนมัติ)</span>
+            <span class="font-semibold">Auto-Sync (ซิงก์อัตโนมัติเมื่อหยุดระบาย)</span>
             <input type="checkbox" ${state.autoSync ? 'checked' : ''} onchange="toggleAutoSync(this.checked)" class="accent-brand-600 w-4 h-4" />
           </label>
+          <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+            <span class="font-semibold">ความหน่วงก่อนซิงก์ (Debounce)</span>
+            <select onchange="setAutoSyncDelay(Number(this.value))" class="px-2 py-1 rounded border border-slate-300 bg-white text-xs font-semibold">
+              <option value="600" ${state.autoSyncDelay === 600 ? 'selected' : ''}>0.6 วินาที</option>
+              <option value="1000" ${state.autoSyncDelay === 1000 ? 'selected' : ''}>1.0 วินาที</option>
+              <option value="2000" ${state.autoSyncDelay === 2000 ? 'selected' : ''}>2.0 วินาที</option>
+            </select>
+          </div>
           <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200">
             <span class="font-semibold">Auto-Pull (ดึงงานเพื่อนทุก 8 วิ)</span>
             <input type="checkbox" ${state.autoPull ? 'checked' : ''} onchange="toggleAutoPull(this.checked)" class="accent-brand-600 w-4 h-4" />
@@ -1989,19 +2209,13 @@
       `;
       document.getElementById('mobileMenuModal').classList.remove('hidden');
     }
-
-    function closeMobileMenuModal() {
-      document.getElementById('mobileMenuModal').classList.add('hidden');
-    }
+    function closeMobileMenuModal() { document.getElementById('mobileMenuModal').classList.add('hidden'); }
 
     function openApiModal() {
       document.getElementById('apiClientIdInput').value = clientId;
       document.getElementById('apiModal').classList.remove('hidden');
     }
-
-    function closeApiModal() {
-      document.getElementById('apiModal').classList.add('hidden');
-    }
+    function closeApiModal() { document.getElementById('apiModal').classList.add('hidden'); }
 
     function saveApiClientId() {
       const val = document.getElementById('apiClientIdInput').value.trim();
@@ -2029,15 +2243,19 @@
       const parsed = parseCellRef(document.getElementById('inpStartRef').value);
       if (!parsed) { showToast('รูปแบบช่องเริ่มต้นไม่ถูกต้อง เช่น A1, D5'); return; }
 
-      pushUndo(cloneGrid(state.grid));
+      pushUndo(takeSnapshot());
       const ng = createMatrix(r, c, null);
       const ns = createMatrix(r, c, null);
       const nt = createMatrix(r, c, '');
+      const nst = createMatrix(r, c, '');
+      const nd = createMatrix(r, c, '');
       for (let i = 0; i < Math.min(r, state.rows); i++) {
         for (let j = 0; j < Math.min(c, state.cols); j++) {
           ng[i][j] = state.grid[i][j];
           ns[i][j] = state.lastSyncedGrid[i]?.[j] || null;
           nt[i][j] = state.cellTexts[i]?.[j] || '';
+          nst[i][j] = state.lastSyncedTexts[i]?.[j] || '';
+          nd[i][j] = state.cellDisplay[i]?.[j] || '';
         }
       }
       state.rows = r;
@@ -2047,6 +2265,8 @@
       state.grid = ng;
       state.lastSyncedGrid = ns;
       state.cellTexts = nt;
+      state.lastSyncedTexts = nst;
+      state.cellDisplay = nd;
       recomputeDirtyCells();
       syncCanvasSizes();
       scheduleRender();
@@ -2056,11 +2276,12 @@
     }
 
     function clearAllColors() {
-      pushUndo(cloneGrid(state.grid));
+      pushUndo(takeSnapshot());
       for (let r = 0; r < state.rows; r++) {
         for (let c = 0; c < state.cols; c++) paintCell(r, c, null);
       }
       updateSyncLabels();
+      extractSheetColors();
       scheduleRender();
       scheduleAutoSync();
       closeToolModal();
@@ -2131,7 +2352,7 @@
         }
       }
 
-      pushUndo(cloneGrid(state.grid));
+      pushUndo(takeSnapshot());
       for (let r = 0; r < state.rows; r++) {
         for (let c = 0; c < state.cols; c++) {
           const i = (r * state.cols + c) * 4;
@@ -2157,10 +2378,11 @@
     }
 
     function downloadPng() {
-      const cellPx = state.exportOpt.cellPx;
+      const ch = state.exportOpt.cellPx;
+      const cw = state.isSquareCells ? ch : ch * 3;
       const off = document.createElement('canvas');
-      off.width = state.cols * cellPx;
-      off.height = state.rows * cellPx;
+      off.width = state.cols * cw;
+      off.height = state.rows * ch;
       const octx = off.getContext('2d');
       octx.fillStyle = '#ffffff';
       octx.fillRect(0, 0, off.width, off.height);
@@ -2170,18 +2392,19 @@
           const hex = state.grid[r][c];
           if (hex) {
             octx.fillStyle = hex;
-            octx.fillRect(c * cellPx, r * cellPx, cellPx, cellPx);
+            octx.fillRect(c * cw, r * ch, cw, ch);
           }
           if (state.exportOpt.includeGrid) {
             octx.strokeStyle = getLuminance(hex) < 0.35 ? 'rgba(255,255,255,0.22)' : '#e0e0e0';
-            octx.strokeRect(c * cellPx + 0.5, r * cellPx + 0.5, cellPx - 1, cellPx - 1);
+            octx.strokeRect(c * cw + 0.5, r * ch + 0.5, cw - 1, ch - 1);
           }
-          if (state.exportOpt.includeText && state.cellTexts[r]?.[c]) {
-            octx.font = `600 ${Math.max(9, Math.round(cellPx * 0.45))}px Prompt, sans-serif`;
-            octx.textAlign = 'center';
+          const disp = state.cellDisplay[r]?.[c] || state.cellTexts[r]?.[c];
+          if (state.exportOpt.includeText && disp) {
+            octx.font = `600 ${Math.max(9, Math.round(ch * 0.45))}px Prompt, sans-serif`;
+            octx.textAlign = state.isSquareCells ? 'center' : 'left';
             octx.textBaseline = 'middle';
             octx.fillStyle = getLuminance(hex) < 0.42 ? '#ffffff' : '#202124';
-            octx.fillText(state.cellTexts[r][c], c * cellPx + cellPx / 2, r * cellPx + cellPx / 2);
+            octx.fillText(disp, state.isSquareCells ? (c * cw + cw / 2) : (c * cw + 4), r * ch + ch / 2);
           }
         }
       }
@@ -2193,9 +2416,22 @@
     }
 
     /* =========================================================================
-       11. GOOGLE OAUTH 2.0, DRIVE API & SHEETS API
+       11. GOOGLE OAUTH 2.0, DRIVE API & SHEETS API (BUG-FIXED)
        ========================================================================= */
+    function handleTokenExpired() {
+      state.accessToken = null;
+      toggleAutoSync(false);
+      state.syncStatus = 'error';
+      updateHeaderUI();
+      updateSyncStatusUI('เซสชันหมดอายุ - กดล็อคอินใหม่');
+      showToast('เซสชัน Google หมดอายุ หยุด Auto-Sync ชั่วคราว กรุณาล็อคอินใหม่');
+    }
+
     function handleGoogleAuth() {
+      if (window.location.protocol === 'file:') {
+        showToast('⚠️ Google Login ไม่รองรับการเปิดไฟล์ตรงๆ (file://) กรุณาโฮสต์บน GitHub Pages (https://) หรือ http://localhost');
+        return;
+      }
       try {
         if (!window.google?.accounts?.oauth2) {
           showToast('กำลังโหลด Google Login กรุณาลองอีกครั้งใน 2 วินาที');
@@ -2236,17 +2472,35 @@
         : "mimeType='application/vnd.google-apps.spreadsheet' and sharedWithMe=true and trashed=false";
       const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,capabilities(canEdit))&orderBy=modifiedTime desc&pageSize=30`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${state.accessToken}` } });
+      if (res.status === 401) { handleTokenExpired(); throw new Error('Token หมดอายุ'); }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       return data.files || [];
     }
 
-    function openPastedSheetLink() {
+    // BUG FIX: Accurately detect canEdit permission via Drive API before opening pasted link
+    async function openPastedSheetLink() {
+      if (!state.accessToken) { handleGoogleAuth(); return; }
       const raw = (document.getElementById('inpSheetLink')?.value || '').trim();
       const m = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
       const id = m ? m[1] : raw;
       if (!/^[a-zA-Z0-9-_]{15,}$/.test(id)) { showToast('ไม่พบ Spreadsheet ID ที่ถูกต้อง'); return; }
-      openSpreadsheetById(id, null, true);
+
+      let name = null;
+      let canEdit = true;
+      try {
+        const dRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=name,capabilities(canEdit)`, {
+          headers: { Authorization: `Bearer ${state.accessToken}` }
+        });
+        if (dRes.status === 401) { handleTokenExpired(); return; }
+        if (dRes.ok) {
+          const dData = await dRes.json();
+          name = dData.name || null;
+          canEdit = dData.capabilities?.canEdit !== false;
+        }
+      } catch (_) {}
+
+      openSpreadsheetById(id, name, canEdit);
     }
 
     async function openSpreadsheetById(spreadsheetId, name = null, canEdit = true) {
@@ -2256,6 +2510,7 @@
         const metaRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=properties.title,sheets.properties(sheetId,title,gridProperties)`, {
           headers: { Authorization: `Bearer ${state.accessToken}` }
         });
+        if (metaRes.status === 401) { handleTokenExpired(); return; }
         if (!metaRes.ok) throw new Error(`HTTP ${metaRes.status}`);
         const meta = await metaRes.json();
 
@@ -2268,20 +2523,11 @@
           sheetId: s.properties.sheetId,
           gridProps: s.properties.gridProperties
         }));
-        if (!state.sheetTabs.length) state.sheetTabs = [{ title: 'Sheet1', sheetId: 0 }];
+        if (!state.sheetTabs.length) state.sheetTabs = [{ title: 'Sheet1', sheetId: 0, gridProps: { rowCount: 32, columnCount: 26 } }];
         state.activeSheetTab = state.sheetTabs[0].title;
         state.activeSheetId = state.sheetTabs[0].sheetId;
 
-        const gp = state.sheetTabs[0].gridProps;
-        state.rows = Math.max(10, Math.min(60, gp?.rowCount || 32));
-        state.cols = Math.max(10, Math.min(60, gp?.columnCount || 32));
-        state.grid = createMatrix(state.rows, state.cols, null);
-        state.lastSyncedGrid = createMatrix(state.rows, state.cols, null);
-        state.cellTexts = createMatrix(state.rows, state.cols, '');
-        state.dirtyCells.clear();
-        state.undoStack = [];
-        state.redoStack = [];
-
+        initMatricesForTab(state.sheetTabs[0]);
         closeProjectModal();
         updateHeaderUI();
         syncCanvasSizes();
@@ -2291,46 +2537,285 @@
       }
     }
 
-    async function switchSheetTab(tabTitle) {
-      const found = state.sheetTabs.find(t => t.title === tabTitle);
-      if (!found) return;
-      state.activeSheetTab = found.title;
-      state.activeSheetId = found.sheetId;
-      updateHeaderUI();
-      if (state.mode === 'sheets' && state.spreadsheetId) {
-        state.dirtyCells.clear();
-        await pullFromSheets(true);
+    function initMatricesForTab(tabObj) {
+      const gp = tabObj?.gridProps || {};
+      state.sheetActualRows = gp.rowCount || 32;
+      state.sheetActualCols = gp.columnCount || 26;
+      state.rows = Math.max(10, Math.min(60, state.sheetActualRows));
+      state.cols = Math.max(10, Math.min(60, state.sheetActualCols));
+      state.grid = createMatrix(state.rows, state.cols, null);
+      state.lastSyncedGrid = createMatrix(state.rows, state.cols, null);
+      state.cellTexts = createMatrix(state.rows, state.cols, '');
+      state.lastSyncedTexts = createMatrix(state.rows, state.cols, '');
+      state.cellDisplay = createMatrix(state.rows, state.cols, '');
+      clearAllDirtySets();
+      cancelPendingAutoSync();
+      state.syncStatus = state.readOnly ? 'readonly' : 'idle';
+      state.lastSyncTimeStr = '';
+      state.undoStack = [];
+      state.redoStack = [];
+      state.activeCell = { r: 0, c: 0 };
+      updateUndoRedoButtons();
+    }
+    // UPGRADED: Safe In-Flight Queue + Separate Color/Value Fields + 400-Cell Chunking + HTTP 429 Auto-Retry
+    async function syncToSheets(isAuto = false) {
+      if (state.isSyncing) return;
+      cancelPendingAutoSync();
+
+      if (state.dirtyCells.size === 0) {
+        if (!isAuto) showToast('ไม่มีช่องที่เปลี่ยนแปลง');
+        updateSyncLabels();
+        return;
+      }
+
+      if (state.readOnly) {
+        state.syncStatus = 'readonly';
+        updateSyncStatusUI();
+        if (!isAuto) showToast('ชีตนี้เป็นสิทธิ์ "ดูอย่างเดียว" ไม่สามารถซิงก์ได้');
+        return;
+      }
+
+      // Demo Mode: simulate real Auto-Sync feedback flow
+      if (state.mode === 'demo') {
+        const snapKeys = [...state.dirtyCells];
+        const snapPayload = snapKeys.map(key => {
+          const [r, c] = key.split(',').map(Number);
+          return {
+            key, r, c,
+            sendColor: state.dirtyColorCells.has(key),
+            colorVal: state.grid[r][c],
+            sendText: state.dirtyValueCells.has(key),
+            textVal: state.cellTexts[r][c]
+          };
+        });
+
+        state.isSyncing = true;
+        state.syncStatus = 'syncing';
+        updateSyncStatusUI();
+        document.getElementById('syncIconDesktop').classList.add('animate-spin');
+        document.getElementById('syncIconMobile').classList.add('animate-spin');
+
+        await new Promise(res => setTimeout(res, 260));
+
+        for (const item of snapPayload) {
+          if (item.sendColor) {
+            state.lastSyncedGrid[item.r][item.c] = item.colorVal;
+            if (state.grid[item.r][item.c] === item.colorVal) state.dirtyColorCells.delete(item.key);
+          }
+          if (item.sendText) {
+            state.lastSyncedTexts[item.r][item.c] = item.textVal;
+            if (state.cellTexts[item.r][item.c] === item.textVal) state.dirtyValueCells.delete(item.key);
+          }
+          if (!state.dirtyColorCells.has(item.key) && !state.dirtyValueCells.has(item.key)) {
+            state.dirtyCells.delete(item.key);
+          }
+        }
+
+        state.isSyncing = false;
+        state.lastSyncTimeStr = new Date().toLocaleTimeString('th-TH', { hour12: false });
+        state.syncStatus = state.dirtyCells.size > 0 ? 'pending' : 'synced';
+        document.getElementById('syncIconDesktop').classList.remove('animate-spin');
+        document.getElementById('syncIconMobile').classList.remove('animate-spin');
+        updateSyncLabels();
+        extractSheetColors();
+        if (!isAuto) showToast(`ซิงก์สำเร็จ ${snapPayload.length} ช่อง (โหมดทดลอง)`);
+        if (state.dirtyCells.size > 0 && state.autoSync) scheduleAutoSync();
+        return;
+      }
+
+      if (!state.accessToken) {
+        if (!isAuto) showToast('กรุณาล็อคอิน Google ก่อนซิงก์');
+        return;
+      }
+
+      // Snapshot In-Flight Payload so user can keep painting smoothly during upload
+      const inFlightPayload = [];
+      for (const key of state.dirtyCells) {
+        const [r, c] = key.split(',').map(Number);
+        const sendColor = state.dirtyColorCells.has(key);
+        const sendText = state.dirtyValueCells.has(key);
+        if (sendColor || sendText) {
+          inFlightPayload.push({
+            key, r, c,
+            sendColor, colorVal: state.grid[r][c],
+            sendText, textVal: state.cellTexts[r][c]
+          });
+        }
+      }
+      if (!inFlightPayload.length) return;
+
+      state.isSyncing = true;
+      state.syncStatus = 'syncing';
+      updateSyncStatusUI();
+      document.getElementById('syncIconDesktop').classList.add('animate-spin');
+      document.getElementById('syncIconMobile').classList.add('animate-spin');
+
+      try {
+        const allRequests = [];
+        const neededRows = (state.startRow - 1) + state.rows;
+        const neededCols = state.startCol + state.cols;
+
+        // Auto-expand sheet limits if user expanded grid beyond actual Google Sheet size
+        if (neededRows > state.sheetActualRows || neededCols > state.sheetActualCols) {
+          const targetRows = Math.max(neededRows, state.sheetActualRows);
+          const targetCols = Math.max(neededCols, state.sheetActualCols);
+          allRequests.push({
+            updateSheetProperties: {
+              properties: {
+                sheetId: state.activeSheetId,
+                gridProperties: { rowCount: targetRows, columnCount: targetCols }
+              },
+              fields: 'gridProperties(rowCount,columnCount)'
+            }
+          });
+          state.sheetActualRows = targetRows;
+          state.sheetActualCols = targetCols;
+        }
+
+        // Build cell requests strictly separating color vs value fields
+        for (const item of inFlightPayload) {
+          const cellObj = {};
+          const fieldList = [];
+
+          if (item.sendColor) {
+            cellObj.userEnteredFormat = {
+              backgroundColorStyle: { rgbColor: hexToRgb01(item.colorVal || '#ffffff') }
+            };
+            fieldList.push('userEnteredFormat.backgroundColorStyle');
+          }
+
+          if (item.sendText) {
+            const raw = item.textVal || '';
+            if (raw.startsWith('=')) cellObj.userEnteredValue = { formulaValue: raw };
+            else if (raw !== '' && !isNaN(Number(raw))) cellObj.userEnteredValue = { numberValue: Number(raw) };
+            else cellObj.userEnteredValue = { stringValue: raw };
+            fieldList.push('userEnteredValue');
+          }
+
+          if (fieldList.length > 0) {
+            allRequests.push({
+              updateCells: {
+                range: {
+                  sheetId: state.activeSheetId,
+                  startRowIndex: (state.startRow - 1) + item.r,
+                  endRowIndex: (state.startRow - 1) + item.r + 1,
+                  startColumnIndex: state.startCol + item.c,
+                  endColumnIndex: state.startCol + item.c + 1
+                },
+                rows: [{ values: [cellObj] }],
+                fields: fieldList.join(',')
+              }
+            });
+          }
+        }
+
+        // Chunk batchUpdate into max 400 requests per call to protect API limits
+        const CHUNK_SIZE = 400;
+        for (let i = 0; i < allRequests.length; i += CHUNK_SIZE) {
+          const chunk = allRequests.slice(i, i + CHUNK_SIZE);
+          const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}:batchUpdate`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${state.accessToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requests: chunk })
+          });
+
+          if (res.status === 401) {
+            handleTokenExpired();
+            return;
+          }
+          if (res.status === 429) {
+            state.retryCount = Math.min(4, state.retryCount + 1);
+            const waitMs = Math.min(12000, 2000 * Math.pow(2, state.retryCount - 1));
+            state.syncStatus = 'error';
+            updateSyncStatusUI(`ติดโควตา API กำลังลองใหม่ใน ${Math.round(waitMs / 1000)} วิ...`);
+            clearTimeout(state.syncRetryTimer);
+            state.syncRetryTimer = setTimeout(() => {
+              if (state.autoSync && state.dirtyCells.size > 0) syncToSheets(true);
+            }, waitMs);
+            return;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        }
+
+        // Commit ONLY cells whose current value still matches what was sent
+        for (const item of inFlightPayload) {
+          if (item.sendColor) {
+            state.lastSyncedGrid[item.r][item.c] = item.colorVal;
+            if (state.grid[item.r][item.c] === item.colorVal) state.dirtyColorCells.delete(item.key);
+          }
+          if (item.sendText) {
+            state.lastSyncedTexts[item.r][item.c] = item.textVal;
+            if (state.cellTexts[item.r][item.c] === item.textVal) state.dirtyValueCells.delete(item.key);
+          }
+          if (!state.dirtyColorCells.has(item.key) && !state.dirtyValueCells.has(item.key)) {
+            state.dirtyCells.delete(item.key);
+          }
+        }
+
+        state.retryCount = 0;
+        state.lastSyncTimeStr = new Date().toLocaleTimeString('th-TH', { hour12: false });
+        state.syncStatus = state.dirtyCells.size > 0 ? 'pending' : 'synced';
+        extractSheetColors();
+        if (!isAuto) showToast(`ซิงก์ลง Google Sheets สำเร็จ ${inFlightPayload.length} ช่อง!`);
+      } catch (err) {
+        state.syncStatus = 'error';
+        updateSyncStatusUI();
+        showToast('ซิงก์ไม่สำเร็จ: ' + err.message);
+      } finally {
+        state.isSyncing = false;
+        document.getElementById('syncIconDesktop').classList.remove('animate-spin');
+        document.getElementById('syncIconMobile').classList.remove('animate-spin');
+        updateSyncLabels();
+        // If user painted more cells while uploading, immediately queue next sync
+        if (state.dirtyCells.size > 0 && state.autoSync && !state.readOnly && state.syncStatus !== 'error') {
+          scheduleAutoSync();
+        }
       }
     }
 
+    // BUG FIX #3: Fetch formattedValue, userEnteredValue, and backgroundColorStyle
     async function pullFromSheets(fullReplace = false) {
       if (state.mode !== 'sheets' || !state.spreadsheetId || !state.accessToken) return;
       try {
-        const range = `'${state.activeSheetTab.replace(/'/g, "''")}'!${formatCellRef(0, 0)}:${formatCellRef(state.rows - 1, state.cols - 1)}`;
-        const fields = 'sheets.data.rowData.values(formattedValue,userEnteredFormat.backgroundColorStyle,effectiveFormat.backgroundColorStyle,userEnteredFormat.backgroundColor)';
-        const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}?ranges=${encodeURIComponent(range)}&includeGridData=true&fields=${encodeURIComponent(fields)}`;
-        const res = await fetch(url, { headers: { Authorization: `Bearer ${state.accessToken}` } });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const rowData = data.sheets?.[0]?.data?.[0]?.rowData || [];
+    function cancelPendingAutoSync() {
+      clearTimeout(state.autoSyncTimer);
+      clearTimeout(state.syncRetryTimer);
+    }
 
-        let updated = 0;
-        for (let r = 0; r < state.rows; r++) {
-          const vals = rowData[r]?.values || [];
-          for (let c = 0; c < state.cols; c++) {
-            const cell = vals[c] || {};
-            const rgb = cell.userEnteredFormat?.backgroundColorStyle?.rgbColor ||
-                        cell.effectiveFormat?.backgroundColorStyle?.rgbColor ||
-                        cell.userEnteredFormat?.backgroundColor || null;
-            const hex = rgb01ToHex(rgb);
-            state.cellTexts[r][c] = cell.formattedValue ? String(cell.formattedValue) : '';
-            const key = `${r},${c}`;
-            if (fullReplace) {
-              state.grid[r][c] = hex;
+    function setAutoSyncDelay(ms) {
+      state.autoSyncDelay = ms;
+      const sel = document.getElementById('selAutoSyncDelayDesktop');
+      if (sel) sel.value = String(ms);
+      updateSyncStatusUI();
+    }
+
+    function toggleAutoSync(val) {
+      state.autoSync = val;
+      const chkD = document.getElementById('chkAutoSyncDesktop');
+      const chkM = document.getElementById('chkAutoSyncMobile');
+      if (chkD) chkD.checked = val;
+      if (chkM) chkM.checked = val;
+      if (!val) cancelPendingAutoSync();
+      updateSyncLabels();
+      if (val && state.dirtyCells.size > 0 && !pointerState.isDrawing) syncToSheets(true);
+    }
+
+    function scheduleAutoSync() {
+      if (!state.autoSync || state.readOnly) return;
+      if (pointerState.isDrawing) return;
+      clearTimeout(state.autoSyncTimer);
+      if (state.dirtyCells.size > 0 && !state.isSyncing) {
+        state.syncStatus = 'pending';
+        updateSyncStatusUI();
+      }
+      state.autoSyncTimer = setTimeout(() => {
+        if (state.dirtyCells.size > 0 && !pointerState.isDrawing) {
+          syncToSheets(true);
+        }
+      }, state.autoSyncDelay);
+    }
               state.lastSyncedGrid[r][c] = hex;
-            } else if (!state.dirtyCells.has(key)) {
-              if (state.grid[r][c] !== hex) { state.grid[r][c] = hex; updated++; }
-              state.lastSyncedGrid[r][c] = hex;
+              state.lastSyncedTexts[r][c] = String(rawVal);
             }
           }
         }
@@ -2339,17 +2824,19 @@
         updateFormulaBar();
         scheduleRender();
         if (fullReplace) showToast(`โหลดชีต "${state.activeSheetTab}" เรียบร้อย`);
-        else if (updated > 0) showToast(`อัปเดตสีจากเพื่อน ${updated} ช่อง`);
+        else if (updated > 0) showToast(`อัปเดตข้อมูลจากเพื่อน ${updated} ช่อง`);
       } catch (err) {
         if (fullReplace) showToast('โหลดข้อมูลชีตไม่สำเร็จ: ' + err.message);
       }
     }
 
+    // BUG FIX #2: Diff-Sync BOTH colors & text/formulas + Auto-expand sheet gridProperties + Handle 401
     async function syncToSheets() {
       if (state.isSyncing) return;
       if (state.mode === 'demo') {
         const count = state.dirtyCells.size;
-        state.lastSyncedGrid = cloneGrid(state.grid);
+        state.lastSyncedGrid = cloneMatrix(state.grid);
+        state.lastSyncedTexts = cloneMatrix(state.cellTexts);
         state.dirtyCells.clear();
         updateSyncLabels();
         extractSheetColors();
@@ -2368,41 +2855,77 @@
 
       try {
         const requests = [];
-        for (const key of state.dirtyCells) {
-          const [r, c] = key.split(',').map(Number);
+        const neededRows = (state.startRow - 1) + state.rows;
+        const neededCols = state.startCol + state.cols;
+
+        // Auto-expand sheet limits if user expanded grid beyond actual Google Sheet size
+        if (neededRows > state.sheetActualRows || neededCols > state.sheetActualCols) {
+          const targetRows = Math.max(neededRows, state.sheetActualRows);
+          const targetCols = Math.max(neededCols, state.sheetActualCols);
           requests.push({
-            updateCells: {
-              range: {
+            updateSheetProperties: {
+              properties: {
                 sheetId: state.activeSheetId,
-                startRowIndex: (state.startRow - 1) + r,
-                endRowIndex: (state.startRow - 1) + r + 1,
-                startColumnIndex: state.startCol + c,
-                endColumnIndex: state.startCol + c + 1
+                gridProperties: { rowCount: targetRows, columnCount: targetCols }
               },
-              rows: [{
-                values: [{
-                  userEnteredFormat: {
-                    backgroundColorStyle: { rgbColor: hexToRgb01(state.grid[r][c] || '#ffffff') }
-                  }
-                }]
-              }],
-              fields: 'userEnteredFormat.backgroundColorStyle'
+              fields: 'gridProperties(rowCount,columnCount)'
             }
           });
+          state.sheetActualRows = targetRows;
+          state.sheetActualCols = targetCols;
+        }
+
+        for (const key of state.dirtyCells) {
+          const [r, c] = key.split(',').map(Number);
+          const colorChanged = (state.grid[r][c] || null) !== (state.lastSyncedGrid[r]?.[c] || null);
+          const textChanged = (state.cellTexts[r][c] || '') !== (state.lastSyncedTexts[r]?.[c] || '');
+
+          const cellObj = {};
+          const fieldList = [];
+
+          if (colorChanged) {
+            cellObj.userEnteredFormat = {
+              backgroundColorStyle: { rgbColor: hexToRgb01(state.grid[r][c] || '#ffffff') }
+            };
+            fieldList.push('userEnteredFormat.backgroundColorStyle');
+          }
+
+          if (textChanged) {
+            const raw = state.cellTexts[r][c] || '';
+            if (raw.startsWith('=')) cellObj.userEnteredValue = { formulaValue: raw };
+            else if (raw !== '' && !isNaN(Number(raw))) cellObj.userEnteredValue = { numberValue: Number(raw) };
+            else cellObj.userEnteredValue = { stringValue: raw };
+            fieldList.push('userEnteredValue');
+          }
+
+          if (fieldList.length > 0) {
+            requests.push({
+              updateCells: {
+                range: {
+                  sheetId: state.activeSheetId,
+                  startRowIndex: (state.startRow - 1) + r,
+                  endRowIndex: (state.startRow - 1) + r + 1,
+                  startColumnIndex: state.startCol + c,
+                  endColumnIndex: state.startCol + c + 1
+                },
+                rows: [{ values: [cellObj] }],
+                fields: fieldList.join(',')
+              }
+            });
+          }
         }
 
         const count = state.dirtyCells.size;
         const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}:batchUpdate`, {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${state.accessToken}`,
-            'Content-Type': 'application/json'
-          },
+          headers: { Authorization: `Bearer ${state.accessToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ requests })
         });
+        if (res.status === 401) { handleTokenExpired(); return; }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        state.lastSyncedGrid = cloneGrid(state.grid);
+        state.lastSyncedGrid = cloneMatrix(state.grid);
+        state.lastSyncedTexts = cloneMatrix(state.cellTexts);
         state.dirtyCells.clear();
         updateSyncLabels();
         extractSheetColors();
@@ -2418,7 +2941,11 @@
 
     async function makeSheetCellsSquare() {
       if (state.mode !== 'sheets' || !state.accessToken || state.readOnly) {
-        showToast('ช่องตารางเป็นสี่เหลี่ยมจัตุรัส 1:1 เรียบร้อยแล้ว');
+        state.isSquareCells = true;
+        updateHeaderUI();
+        syncCanvasSizes();
+        scheduleRender();
+        showToast('ปรับช่องตารางเป็นสี่เหลี่ยมจัตุรัส 1:1 เรียบร้อยแล้ว');
         return;
       }
       try {
@@ -2443,6 +2970,7 @@
           headers: { Authorization: `Bearer ${state.accessToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ requests })
         });
+        if (res.status === 401) { handleTokenExpired(); return; }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         showToast('ปรับช่องใน Google Sheets เป็นจัตุรัส 24×24px แล้ว!');
       } catch (err) {
@@ -2482,7 +3010,7 @@
       if (state.mode !== 'demo') { pullFromSheets(false); return; }
       const cr = 2 + Math.floor(Math.random() * Math.max(1, state.rows - 4));
       const cc = 2 + Math.floor(Math.random() * Math.max(1, state.cols - 4));
-      const pts = [[0,0,'#fbbc04'],[-1,0,'#ea4335'],[1,0,'#ea4335'],[0,-1,'#ea4335'],[0,1,'#ea4335']];
+      const pts = [[0,0,'#fbbc04'],[-1,0,'#188038'],[1,0,'#188038'],[0,-1,'#188038'],[0,1,'#188038']];
       let n = 0;
       pts.forEach(([dr, dc, col]) => {
         const r = cr + dr, c = cc + dc, k = `${r},${c}`;
@@ -2507,7 +3035,7 @@
       box.textContent = msg;
       box.classList.remove('hidden');
       clearTimeout(box._t);
-      box._t = setTimeout(() => box.classList.add('hidden'), 2400);
+      box._t = setTimeout(() => box.classList.add('hidden'), 2600);
     }
 
     function escapeHtml(s) {
@@ -2522,6 +3050,7 @@
       renderColorRibbon();
       renderBrushRibbon();
       setTool('brush');
+      setAppMode('paint');
       loadDemoProject('cat');
     });
   </script>
