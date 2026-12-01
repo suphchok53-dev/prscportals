@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
   <title>SheetBrush — ระบายสีและแก้ไข Google Sheets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -17,8 +20,10 @@
       --gs-bg: #f8f9fa;
       --gs-border: #dadce0;
       --gs-grid: #e0e0e0;
-      --gs-text: #202124;
+      --gs-text: #1f2328;
       --gs-muted: #5f6368;
+      --font-sans: 'Plus Jakarta Sans', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       --sat: env(safe-area-inset-top, 0px);
       --sab: env(safe-area-inset-bottom, 0px);
       --sal: env(safe-area-inset-left, 0px);
@@ -41,14 +46,23 @@
       overscroll-behavior: none;
       background: #ffffff;
       color: var(--gs-text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-      font-size: 13px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    input, select, textarea {
+    button, input, select, textarea {
       font-family: inherit;
+      letter-spacing: inherit;
+    }
+
+    input, select, textarea {
       user-select: text;
       -webkit-user-select: text;
     }
@@ -78,8 +92,8 @@
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      height: 46px;
-      padding: 0 8px;
+      height: 48px;
+      padding: 0 10px;
       background: #ffffff;
       border-bottom: 1px solid var(--gs-border);
       flex-shrink: 0;
@@ -94,9 +108,9 @@
     }
 
     .gs-logo {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
+      width: 29px;
+      height: 29px;
+      border-radius: 7px;
       background: var(--gs-green);
       color: #ffffff;
       display: flex;
@@ -104,6 +118,7 @@
       justify-content: center;
       flex-shrink: 0;
       cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 157, 88, 0.25);
     }
 
     .doc-btn {
@@ -112,14 +127,15 @@
       gap: 5px;
       min-width: 0;
       max-width: 100%;
-      height: 30px;
+      height: 32px;
       padding: 0 8px;
       border: 1px solid transparent;
-      border-radius: 6px;
+      border-radius: 7px;
       background: transparent;
       color: var(--gs-text);
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 600;
+      letter-spacing: -0.015em;
       cursor: pointer;
       text-align: left;
     }
@@ -131,9 +147,24 @@
       min-width: 0;
     }
 
+    .dim-badge {
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: #f1f3f4;
+      color: #3c4043;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .dim-badge:hover { background: #e8eaed; }
+
     .badge-ro {
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
       background: #fef7e0;
       color: #b06000;
       font-size: 11px;
@@ -144,7 +175,7 @@
     .gs-header-right {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -152,14 +183,15 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      height: 28px;
-      padding: 0 8px;
+      height: 29px;
+      padding: 0 9px;
       border-radius: 999px;
       border: 1px solid var(--gs-border);
       background: var(--gs-bg);
       color: var(--gs-muted);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -172,9 +204,9 @@
     .auth-btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       height: 30px;
-      padding: 0 10px;
+      padding: 0 11px;
       border-radius: 999px;
       border: 1px solid var(--gs-border);
       background: #ffffff;
@@ -208,12 +240,12 @@
     }
     .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
 
-    /* 2. Google Sheets Pill Toolbar (Horizontal Scrollable, Zero Clipping) */
+    /* 2. Google Sheets Pill Toolbar */
     .gs-toolbar-wrap {
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      padding: 4px 8px;
+      padding: 5px 8px;
       background: #ffffff;
       border-bottom: 1px solid var(--gs-border);
       flex-shrink: 0;
@@ -227,7 +259,7 @@
       max-width: 100%;
       min-width: 0;
       min-height: 36px;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 18px;
       background: var(--gs-toolbar);
       overflow-x: auto;
@@ -241,7 +273,7 @@
       width: 1px;
       height: 18px;
       background: #c7c7c7;
-      margin: 0 2px;
+      margin: 0 3px;
       flex-shrink: 0;
     }
 
@@ -251,31 +283,34 @@
       justify-content: center;
       gap: 4px;
       height: 28px;
-      padding: 0 8px;
+      padding: 0 9px;
       border: none;
-      border-radius: 6px;
+      border-radius: 7px;
       background: transparent;
-      color: #444746;
-      font-size: 12px;
-      font-weight: 600;
+      color: #3c4043;
+      font-size: 12.5px;
+      font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: background 0.12s ease, color 0.12s ease;
     }
     .tb-btn:hover { background: rgba(68, 71, 70, 0.08); }
     .tb-btn:disabled { opacity: 0.35; cursor: default; }
     .tb-btn.active {
       background: #d3e3fd;
       color: #041e49;
+      font-weight: 600;
     }
 
     .size-chip {
       height: 24px;
-      padding: 0 6px;
+      padding: 0 7px;
       border: 1px solid #c7c7c7;
-      border-radius: 5px;
+      border-radius: 6px;
       background: #ffffff;
       color: var(--gs-text);
+      font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
@@ -291,10 +326,10 @@
       position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       height: 28px;
-      padding: 0 6px;
-      border-radius: 6px;
+      padding: 0 7px;
+      border-radius: 7px;
       background: #ffffff;
       border: 1px solid #c7c7c7;
       cursor: pointer;
@@ -303,7 +338,7 @@
     .active-color-dot {
       width: 16px;
       height: 16px;
-      border-radius: 3px;
+      border-radius: 4px;
       border: 1px solid rgba(0,0,0,0.2);
     }
     .color-picker-wrap input[type="color"] {
@@ -337,7 +372,7 @@
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      height: 30px;
+      height: 31px;
       padding: 0 8px;
       background: #ffffff;
       border-bottom: 1px solid var(--gs-border);
@@ -345,8 +380,9 @@
     }
 
     .name-box {
-      width: 54px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      width: 60px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       font-size: 12px;
       font-weight: 600;
       color: var(--gs-text);
@@ -357,9 +393,10 @@
     }
 
     .fx-label {
-      padding: 0 8px;
-      font-family: Georgia, serif;
+      padding: 0 9px;
+      font-family: var(--font-mono);
       font-style: italic;
+      font-size: 12px;
       font-weight: 700;
       color: var(--gs-muted);
       flex-shrink: 0;
@@ -369,20 +406,25 @@
       flex: 1;
       min-width: 0;
       width: 100%;
-      height: 24px;
+      height: 25px;
       border: none;
       outline: none;
       background: transparent;
       color: var(--gs-text);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .formula-input::placeholder {
+      color: #80868b;
       font-size: 12px;
     }
     .formula-input:focus {
       background: #f8f9fa;
-      border-radius: 4px;
-      padding: 0 6px;
+      border-radius: 5px;
+      padding: 0 7px;
     }
 
-    /* 4. Main Spreadsheet Canvas Viewport */
+    /* 4. Main Spreadsheet Grid Viewport */
     .gs-viewport {
       flex: 1;
       min-width: 0;
@@ -395,11 +437,26 @@
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
     }
+    .gs-viewport::-webkit-scrollbar {
+      width: 11px;
+      height: 11px;
+    }
+    .gs-viewport::-webkit-scrollbar-track {
+      background: #f1f3f4;
+    }
+    .gs-viewport::-webkit-scrollbar-thumb {
+      background: #bdc1c6;
+      border-radius: 999px;
+      border: 2px solid #f1f3f4;
+    }
+    .gs-viewport::-webkit-scrollbar-thumb:hover {
+      background: #80868b;
+    }
 
     .gs-grid-wrap {
       display: grid;
-      grid-template-columns: 42px max-content;
-      grid-template-rows: 24px max-content;
+      grid-template-columns: 44px max-content auto;
+      grid-template-rows: 24px max-content auto;
       width: max-content;
       height: max-content;
       background: #ffffff;
@@ -410,11 +467,12 @@
       top: 0;
       left: 0;
       z-index: 30;
-      width: 42px;
+      width: 44px;
       height: 24px;
       background: #f8f9fa;
       border-right: 1px solid #c4c7c5;
       border-bottom: 1px solid #c4c7c5;
+      cursor: pointer;
     }
 
     .gs-col-head {
@@ -441,6 +499,42 @@
       cursor: crosshair;
     }
 
+    .edge-add-col {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      height: 24px;
+      padding: 0 10px;
+      border: none;
+      border-left: 1px solid #c4c7c5;
+      border-bottom: 1px solid #c4c7c5;
+      background: #e6f4ea;
+      color: #0b8043;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .edge-add-col:hover { background: #ceead6; }
+
+    .edge-add-row {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      width: 44px;
+      height: 28px;
+      border: none;
+      border-top: 1px solid #c4c7c5;
+      border-right: 1px solid #c4c7c5;
+      background: #e6f4ea;
+      color: #0b8043;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .edge-add-row:hover { background: #ceead6; }
+
     /* 5. Google Sheets Bottom Sheet-Tabs Bar */
     .gs-bottom-bar {
       display: flex;
@@ -450,7 +544,7 @@
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      min-height: calc(34px + var(--sab));
+      min-height: calc(35px + var(--sab));
       padding: 0 8px var(--sab) 8px;
       background: #f8f9fa;
       border-top: 1px solid var(--gs-border);
@@ -473,14 +567,14 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 33px;
-      padding: 0 12px;
+      height: 34px;
+      padding: 0 13px;
       border: none;
       border-right: 1px solid var(--gs-border);
       background: transparent;
       color: var(--gs-muted);
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -488,6 +582,7 @@
     .sheet-tab-btn.active {
       background: #e6f4ea;
       color: var(--gs-green-dark);
+      font-weight: 600;
       border-bottom: 3px solid var(--gs-green);
     }
 
@@ -498,21 +593,32 @@
       flex-shrink: 0;
     }
 
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      color: #3c4043;
+      min-width: 38px;
+      text-align: center;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
-      bottom: calc(44px + var(--sab));
+      bottom: calc(46px + var(--sab));
       left: 50%;
       transform: translateX(-50%);
       z-index: 90;
       max-width: calc(100vw - 24px);
-      padding: 7px 14px;
-      border-radius: 8px;
-      background: #202124;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: #1f2328;
       color: #ffffff;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      line-height: 1.4;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
       pointer-events: none;
       text-align: center;
     }
@@ -523,6 +629,7 @@
       inset: 0;
       z-index: 70;
       background: rgba(32, 33, 36, 0.45);
+      backdrop-filter: blur(2px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -534,8 +641,8 @@
       max-width: 100%;
       max-height: calc(100dvh - 24px);
       background: #ffffff;
-      border-radius: 14px;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.22);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -546,23 +653,29 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 12px 14px;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--gs-border);
       flex-shrink: 0;
     }
 
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
     .modal-body {
-      padding: 14px;
+      padding: 15px 16px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
     }
 
     .tab-row {
       display: flex;
-      gap: 4px;
-      padding: 8px 14px;
+      gap: 5px;
+      padding: 8px 16px;
       background: var(--gs-bg);
       border-bottom: 1px solid var(--gs-border);
       overflow-x: auto;
@@ -570,8 +683,8 @@
     }
 
     .mtab {
-      padding: 5px 10px;
-      border-radius: 6px;
+      padding: 5px 11px;
+      border-radius: 7px;
       border: 1px solid var(--gs-border);
       background: #ffffff;
       font-size: 12px;
@@ -591,9 +704,9 @@
       justify-content: space-between;
       gap: 8px;
       width: 100%;
-      padding: 10px 12px;
+      padding: 11px 13px;
       border: 1px solid var(--gs-border);
-      border-radius: 10px;
+      border-radius: 11px;
       background: #ffffff;
       text-align: left;
       cursor: pointer;
@@ -602,35 +715,36 @@
     .list-item:hover { border-color: var(--gs-green); background: #f6fbf8; }
 
     .btn-primary {
-      padding: 9px 14px;
+      padding: 10px 15px;
       border: none;
-      border-radius: 8px;
+      border-radius: 9px;
       background: var(--gs-green);
       color: #ffffff;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
     }
     .btn-primary:hover { background: var(--gs-green-dark); }
 
     .btn-secondary {
-      padding: 8px 12px;
+      padding: 9px 13px;
       border: 1px solid var(--gs-border);
-      border-radius: 8px;
+      border-radius: 9px;
       background: #ffffff;
       color: var(--gs-text);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
     }
+    .btn-secondary:hover { background: #f8f9fa; }
 
     .btn-danger {
-      padding: 8px 12px;
+      padding: 9px 13px;
       border: 1px solid #fad2cf;
-      border-radius: 8px;
+      border-radius: 9px;
       background: #fce8e6;
       color: #c5221f;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -638,10 +752,14 @@
     .inp {
       width: 100%;
       min-width: 0;
-      padding: 8px 10px;
+      padding: 9px 11px;
       border: 1px solid var(--gs-border);
-      border-radius: 8px;
-      font-size: 13px;
+      border-radius: 9px;
+      font-size: 13.5px;
+    }
+    .inp-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
     }
   </style>
 </head>
@@ -662,6 +780,7 @@
           <span id="docTitle" class="doc-title">ทดลองระบายสี (32×32)</span>
           <span style="font-size:11px;color:#5f6368;flex-shrink:0;">▾</span>
         </button>
+        <span id="dimBadge" class="dim-badge" onclick="openModal('grid')" title="คลิกเพื่อขยายหรือปรับขนาดตาราง">32×32</span>
         <span id="roBadge" class="badge-ro hidden">ดูอย่างเดียว</span>
       </div>
 
@@ -695,17 +814,15 @@
 
         <div class="tb-sep"></div>
 
-        <!-- Brush sizes -->
         <button data-sz="1" class="size-chip active" onclick="setBrushSize(1)">1×1</button>
         <button data-sz="2" class="size-chip" onclick="setBrushSize(2)">2×2</button>
         <button data-sz="3" class="size-chip" onclick="setBrushSize(3)">3×3</button>
 
         <div class="tb-sep"></div>
 
-        <!-- Color picker + Sheet colors + Standard palette -->
         <label class="color-picker-wrap" title="เลือกสีอิสระ">
           <span id="activeColorDot" class="active-color-dot" style="background:#0f9d58;"></span>
-          <span style="font-size:11px;font-weight:700;">สี</span>
+          <span style="font-size:11.5px;font-weight:600;">สี</span>
           <input type="color" id="nativeColor" value="#0f9d58" oninput="pickColor(this.value, false)" onchange="pickColor(this.value, true)" />
         </label>
 
@@ -715,7 +832,7 @@
         <div class="tb-sep"></div>
 
         <button id="btnCellShape" class="tb-btn" onclick="toggleSquareCells()" title="สลับสัดส่วนช่องตามชีตจริง กับ ช่องจัตุรัสสำหรับระบายสี">⬜ ช่องจัตุรัส</button>
-        <button class="tb-btn" onclick="openModal('grid')" title="ตั้งค่าช่วงตาราง / บันทึก PNG">⚙️ ช่วงตาราง</button>
+        <button class="tb-btn" onclick="openModal('grid')" title="เพิ่มแถว/คอลัมน์ หรือตั้งค่าช่วงตาราง">➕ เพิ่มช่อง / ช่วงตาราง</button>
       </div>
     </div>
 
@@ -726,13 +843,20 @@
       <input id="formulaInput" class="formula-input" type="text" placeholder="พิมพ์ข้อความหรือสูตรในช่องนี้ (กด Enter เพื่อบันทึก)" onkeydown="handleFormulaKey(event)" />
     </div>
 
-    <!-- 4. Main Spreadsheet Grid Viewport -->
+    <!-- 4. Main Spreadsheet Grid Viewport (Full Sheet + Edge Expand Buttons) -->
     <main id="viewport" class="gs-viewport">
       <div class="gs-grid-wrap">
-        <div class="gs-corner" title="เลือกตาราง"></div>
+        <div class="gs-corner" onclick="viewport.scrollTo({top:0,left:0,behavior:'smooth'})" title="กลับไปมุมซ้ายบน (A1)"></div>
         <canvas id="colCanvas" class="gs-col-head"></canvas>
+        <button class="edge-add-col" onclick="expandGridDimensions(0, 25)" title="เพิ่มคอลัมน์ต่อทางขวาอีก 25 คอลัมน์ (บันทึกลง Google Sheets จริงด้วย)">+25 คอลัมน์</button>
+
         <canvas id="rowCanvas" class="gs-row-head"></canvas>
         <canvas id="gridCanvas"></canvas>
+        <div></div>
+
+        <button class="edge-add-row" onclick="expandGridDimensions(20, 0)" title="เพิ่มแถวต่อด้านล่างอีก 20 แถว (บันทึกลง Google Sheets จริงด้วย)">+20</button>
+        <div></div>
+        <div></div>
       </div>
     </main>
 
@@ -741,9 +865,9 @@
       <div id="sheetTabsBar" class="sheet-tabs-scroll"></div>
       <div class="bottom-tools">
         <button class="tb-btn" onclick="pullNow()" title="ดึงข้อมูลล่าสุดจาก Google Sheets">🔄 ดึงชีต</button>
-        <button class="tb-btn" onclick="fitToScreen()" title="ย่อ/ขยายให้พอดีหน้าจอ">📐 พอดีจอ</button>
+        <button class="tb-btn" onclick="fitToScreen()" title="ย่อ/ขยายให้เห็นครบทั้งตารางในจอเดียว">📐 เห็นทั้งหมด</button>
         <button class="tb-btn" onclick="changeZoom(-0.15)">−</button>
-        <span id="zoomLabel" style="font-size:11px;font-weight:700;min-width:36px;text-align:center;">100%</span>
+        <span id="zoomLabel" class="zoom-readout">100%</span>
         <button class="tb-btn" onclick="changeZoom(0.15)">+</button>
       </div>
     </footer>
@@ -756,7 +880,7 @@
   <div id="modalBg" class="modal-bg hidden" onclick="closeModal()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div class="modal-head">
-        <strong id="modalTitle" style="font-size:14px;">หน้าต่าง</strong>
+        <strong id="modalTitle" class="modal-title">หน้าต่าง</strong>
         <button class="tb-btn" onclick="closeModal()">✕</button>
       </div>
       <div id="modalTabs" class="tab-row hidden"></div>
@@ -772,10 +896,13 @@
        ========================================================================= */
     const DEFAULT_CLIENT_ID = '625103982774-igr42iuqhrngki67musjiurme4gfunbo.apps.googleusercontent.com';
     const STORAGE = {
-      CLIENT_ID: 'sb_client_id_v3',
-      SESSION: 'sb_google_session_v3',
-      LAST_SHEET: 'sb_last_sheet_v3'
+      CLIENT_ID: 'sb_client_id_v4',
+      SESSION: 'sb_google_session_v4',
+      LAST_SHEET: 'sb_last_sheet_v4'
     };
+
+    const MAX_SHEET_ROWS = 2000;
+    const MAX_SHEET_COLS = 702;
 
     const STD_COLORS = [
       '#0f9d58', '#d93025', '#fbbc04', '#1a73e8',
@@ -796,7 +923,7 @@
       tokenClient: null,
       silentRefreshAttempted: false,
 
-      mode: 'demo', // 'demo' | 'sheets'
+      mode: 'demo',
       projectName: 'ทดลองระบายสี (32×32)',
       spreadsheetId: null,
       sheetTabs: [{ title: 'Sheet1', sheetId: 0, rowCount: 32, columnCount: 32 }],
@@ -818,10 +945,10 @@
       rowHeights: [],
       useSquareCells: true,
 
-      dirtyColors: new Map(), // "r,c" -> hex | null
-      dirtyValues: new Map(), // "r,c" -> string
+      dirtyColors: new Map(),
+      dirtyValues: new Map(),
 
-      tool: 'brush', // 'brush' | 'fill' | 'eraser' | 'eyedropper' | 'select' | 'pan'
+      tool: 'brush',
       brushSize: 1,
       color: '#0f9d58',
       sheetColors: [],
@@ -838,7 +965,7 @@
 
     const ptr = {
       pointers: new Map(),
-      mode: 'idle', // 'idle' | 'draw' | 'pan' | 'pinch'
+      mode: 'idle',
       lastCell: null,
       snapshot: null,
       changed: false,
@@ -867,8 +994,14 @@
       });
     }
 
+    viewport.addEventListener('scroll', requestDraw, { passive: true });
+    window.addEventListener('resize', () => { resizeCanvases(); requestDraw(); }, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => requestDraw());
+    }
+
     /* =========================================================================
-       3. SESSION PERSISTENCE (REMEMBER LOGIN & LAST SHEET)
+       3. SESSION PERSISTENCE
        ========================================================================= */
     function saveAuthSession() {
       if (!state.accessToken) return;
@@ -929,7 +1062,6 @@
             }
           }
         } else {
-          // Token expired (> 1 hr), keep user profile shown & try silent refresh once GIS loads
           setSyncStatus('pending', '🔄', 'กำลังต่ออายุล็อกอิน...');
           trySilentTokenRefresh();
         }
@@ -1065,7 +1197,6 @@
       state.undoStack = [];
       state.redoStack = [];
 
-      // Sample heart with numbers
       const colors = { '1': '#d93025', '2': '#fbbc04', '3': '#0f9d58' };
       for (let r = 4; r < 24; r++) {
         for (let c = 6; c < 26; c++) {
@@ -1090,14 +1221,18 @@
     }
 
     /* =========================================================================
-       6. CANVAS METRICS & GOOGLE SHEETS RENDERER
+       6. HIGH-DPI VIEWPORT-VIRTUALIZED CANVAS RENDERER
        ========================================================================= */
+    function getDpr() {
+      return Math.min(window.devicePixelRatio || 1, 2);
+    }
+
     function getColMetrics() {
       const xs = new Array(state.cols + 1);
       xs[0] = 0;
       for (let c = 0; c < state.cols; c++) {
         const baseW = state.useSquareCells ? 24 : Math.max(36, Math.min(220, state.colWidths[c] || 80));
-        xs[c + 1] = xs[c] + Math.max(10, Math.round(baseW * state.zoom));
+        xs[c + 1] = xs[c] + Math.max(6, Math.round(baseW * state.zoom));
       }
       return xs;
     }
@@ -1107,9 +1242,20 @@
       ys[0] = 0;
       for (let r = 0; r < state.rows; r++) {
         const baseH = state.useSquareCells ? 24 : Math.max(20, Math.min(120, state.rowHeights[r] || 24));
-        ys[r + 1] = ys[r] + Math.max(10, Math.round(baseH * state.zoom));
+        ys[r + 1] = ys[r] + Math.max(6, Math.round(baseH * state.zoom));
       }
       return ys;
+    }
+
+    function findRangeIndex(arr, target) {
+      let lo = 0, hi = arr.length - 2;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (arr[mid + 1] <= target) lo = mid + 1;
+        else if (arr[mid] > target) hi = mid - 1;
+        else return mid;
+      }
+      return Math.max(0, Math.min(arr.length - 2, lo));
     }
 
     function resizeCanvases() {
@@ -1117,46 +1263,154 @@
       const ys = getRowMetrics();
       const w = xs[state.cols];
       const h = ys[state.rows];
+      const dpr = getDpr();
 
-      gridCanvas.width = w;
-      gridCanvas.height = h;
+      gridCanvas.width = Math.round(w * dpr);
+      gridCanvas.height = Math.round(h * dpr);
       gridCanvas.style.width = w + 'px';
       gridCanvas.style.height = h + 'px';
 
-      colCanvas.width = w;
-      colCanvas.height = 24;
+      colCanvas.width = Math.round(w * dpr);
+      colCanvas.height = Math.round(24 * dpr);
       colCanvas.style.width = w + 'px';
       colCanvas.style.height = '24px';
 
-      rowCanvas.width = 42;
-      rowCanvas.height = h;
-      rowCanvas.style.width = '42px';
+      rowCanvas.width = Math.round(44 * dpr);
+      rowCanvas.height = Math.round(h * dpr);
+      rowCanvas.style.width = '44px';
       rowCanvas.style.height = h + 'px';
+    }
+
+    function resizeGridPreserveData(newRows, newCols) {
+      const rCount = Math.max(5, Math.min(MAX_SHEET_ROWS, newRows));
+      const cCount = Math.max(5, Math.min(MAX_SHEET_COLS, newCols));
+
+      const nextGrid = makeMatrix(rCount, cCount, null);
+      const nextSynced = makeMatrix(rCount, cCount, null);
+      const nextTexts = makeMatrix(rCount, cCount, '');
+      const nextWidths = Array(cCount).fill(80);
+      const nextHeights = Array(rCount).fill(24);
+
+      const copyR = Math.min(state.rows, rCount);
+      const copyC = Math.min(state.cols, cCount);
+      for (let r = 0; r < copyR; r++) {
+        nextHeights[r] = state.rowHeights[r] || 24;
+        for (let c = 0; c < copyC; c++) {
+          nextGrid[r][c] = state.grid[r]?.[c] || null;
+          nextSynced[r][c] = state.lastSyncedGrid[r]?.[c] || null;
+          nextTexts[r][c] = state.cellTexts[r]?.[c] || '';
+        }
+      }
+      for (let c = 0; c < copyC; c++) {
+        nextWidths[c] = state.colWidths[c] || 80;
+      }
+
+      state.rows = rCount;
+      state.cols = cCount;
+      state.grid = nextGrid;
+      state.lastSyncedGrid = nextSynced;
+      state.cellTexts = nextTexts;
+      state.colWidths = nextWidths;
+      state.rowHeights = nextHeights;
+    }
+
+    async function expandGridDimensions(addRows, addCols) {
+      const oldW = parseFloat(gridCanvas.style.width) || 0;
+      const oldH = parseFloat(gridCanvas.style.height) || 0;
+      const targetRows = Math.min(MAX_SHEET_ROWS, state.rows + addRows);
+      const targetCols = Math.min(MAX_SHEET_COLS, state.cols + addCols);
+      if (targetRows === state.rows && targetCols === state.cols) {
+        showToast('ถึงขนาดสูงสุดของตารางแล้ว');
+        return;
+      }
+
+      resizeGridPreserveData(targetRows, targetCols);
+      updateHeaderAndTabs();
+      resizeCanvases();
+      requestDraw();
+
+      if (addCols > 0) {
+        viewport.scrollTo({ left: Math.max(0, oldW - 80), behavior: 'smooth' });
+      }
+      if (addRows > 0) {
+        viewport.scrollTo({ top: Math.max(0, oldH - 80), behavior: 'smooth' });
+      }
+
+      if (state.mode === 'sheets' && isTokenValid() && !state.readOnly) {
+        const newMaxR = Math.max(state.sheetMaxRows, state.startRow - 1 + state.rows);
+        const newMaxC = Math.max(state.sheetMaxCols, state.startCol + state.cols);
+        if (newMaxR > state.sheetMaxRows || newMaxC > state.sheetMaxCols) {
+          try {
+            setSyncStatus('syncing', '🔄', 'กำลังขยายชีตบน Drive...');
+            const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}:batchUpdate`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${state.accessToken}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                requests: [{
+                  updateSheetProperties: {
+                    properties: {
+                      sheetId: state.activeSheetId,
+                      gridProperties: { rowCount: newMaxR, columnCount: newMaxC }
+                    },
+                    fields: 'gridProperties(rowCount,columnCount)'
+                  }
+                }]
+              })
+            });
+            if (res.ok) {
+              state.sheetMaxRows = newMaxR;
+              state.sheetMaxCols = newMaxC;
+              setSyncStatus('synced', '✓', `ขยายชีตเป็น ${state.rows}×${state.cols}`);
+              showToast(`ขยายตารางถึงคอลัมน์ ${formatCellRef(state.rows - 1, state.cols - 1)} และบันทึกลง Google Sheets แล้ว!`);
+              return;
+            }
+          } catch (_) {}
+        }
+      }
+      showToast(`ขยายพื้นที่ตารางถึง ${formatCellRef(state.rows - 1, state.cols - 1)} แล้ว`);
     }
 
     function drawAll() {
       const xs = getColMetrics();
       const ys = getRowMetrics();
-      const w = xs[state.cols];
-      const h = ys[state.rows];
       const act = state.activeCell;
+      const dpr = getDpr();
 
-      // 1. Column Header (A, B, C...)
+      colCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gridCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const viewL = Math.max(0, viewport.scrollLeft - 44);
+      const viewT = Math.max(0, viewport.scrollTop - 24);
+      const viewR = viewL + viewport.clientWidth + 80;
+      const viewB = viewT + viewport.clientHeight + 80;
+
+      const cStart = Math.max(0, findRangeIndex(xs, viewL) - 1);
+      const cEnd = Math.min(state.cols - 1, findRangeIndex(xs, viewR) + 1);
+      const rStart = Math.max(0, findRangeIndex(ys, viewT) - 1);
+      const rEnd = Math.min(state.rows - 1, findRangeIndex(ys, viewB) + 1);
+
+      const visX0 = xs[cStart], visW = xs[cEnd + 1] - visX0;
+      const visY0 = ys[rStart], visH = ys[rEnd + 1] - visY0;
+
+      // 1. Column Header
       colCtx.fillStyle = '#f8f9fa';
-      colCtx.fillRect(0, 0, w, 24);
-      colCtx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      colCtx.fillRect(visX0, 0, visW, 24);
+      colCtx.font = '600 10.5px "JetBrains Mono", ui-monospace, monospace';
       colCtx.textAlign = 'center';
       colCtx.textBaseline = 'middle';
 
-      for (let c = 0; c < state.cols; c++) {
+      for (let c = cStart; c <= cEnd; c++) {
         const x0 = xs[c], cw = xs[c + 1] - x0;
         const isSel = act && act.c === c;
         if (isSel) {
           colCtx.fillStyle = '#d3e3fd';
           colCtx.fillRect(x0, 0, cw, 24);
         }
-        colCtx.fillStyle = isSel ? '#041e49' : '#444746';
-        colCtx.fillText(colToLetter(state.startCol + c), x0 + cw / 2, 12.5);
+        if (cw >= 12) {
+          colCtx.fillStyle = isSel ? '#041e49' : '#3c4043';
+          colCtx.fillText(colToLetter(state.startCol + c), x0 + cw / 2, 12.5);
+        }
         colCtx.strokeStyle = '#c4c7c5';
         colCtx.beginPath();
         colCtx.moveTo(xs[c + 1] - 0.5, 0);
@@ -1164,52 +1418,56 @@
         colCtx.stroke();
       }
 
-      // 2. Row Header (1, 2, 3...)
+      // 2. Row Header
       rowCtx.fillStyle = '#f8f9fa';
-      rowCtx.fillRect(0, 0, 42, h);
-      rowCtx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      rowCtx.fillRect(0, visY0, 44, visH);
+      rowCtx.font = '600 10.5px "JetBrains Mono", ui-monospace, monospace';
       rowCtx.textAlign = 'center';
       rowCtx.textBaseline = 'middle';
 
-      for (let r = 0; r < state.rows; r++) {
+      for (let r = rStart; r <= rEnd; r++) {
         const y0 = ys[r], rh = ys[r + 1] - y0;
         const isSel = act && act.r === r;
         if (isSel) {
           rowCtx.fillStyle = '#d3e3fd';
-          rowCtx.fillRect(0, y0, 42, rh);
+          rowCtx.fillRect(0, y0, 44, rh);
         }
-        rowCtx.fillStyle = isSel ? '#041e49' : '#444746';
-        rowCtx.fillText(String(state.startRow + r), 21, y0 + rh / 2 + 0.5);
+        if (rh >= 10) {
+          rowCtx.fillStyle = isSel ? '#041e49' : '#3c4043';
+          rowCtx.fillText(String(state.startRow + r), 22, y0 + rh / 2 + 0.5);
+        }
         rowCtx.strokeStyle = '#c4c7c5';
         rowCtx.beginPath();
         rowCtx.moveTo(0, ys[r + 1] - 0.5);
-        rowCtx.lineTo(42, ys[r + 1] - 0.5);
+        rowCtx.lineTo(44, ys[r + 1] - 0.5);
         rowCtx.stroke();
       }
 
-      // 3. Cells + Gridlines + Text
+      // 3. Visible Grid Cells
       gridCtx.fillStyle = '#ffffff';
-      gridCtx.fillRect(0, 0, w, h);
+      gridCtx.fillRect(visX0, visY0, visW, visH);
 
-      const fontSize = Math.max(9, Math.min(13, Math.round(11 * state.zoom)));
-      gridCtx.font = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      const fontSize = Math.max(8, Math.min(13, Math.round(11 * state.zoom)));
+      gridCtx.font = `500 ${fontSize}px "Plus Jakarta Sans", "IBM Plex Sans Thai", -apple-system, sans-serif`;
       gridCtx.textBaseline = 'middle';
 
-      for (let r = 0; r < state.rows; r++) {
+      for (let r = rStart; r <= rEnd; r++) {
         const y0 = ys[r], rh = ys[r + 1] - y0;
-        for (let c = 0; c < state.cols; c++) {
+        for (let c = cStart; c <= cEnd; c++) {
           const x0 = xs[c], cw = xs[c + 1] - x0;
-          const hex = state.grid[r][c];
+          const hex = state.grid[r]?.[c];
           if (hex) {
             gridCtx.fillStyle = hex;
             gridCtx.fillRect(x0, y0, cw, rh);
           }
-          gridCtx.strokeStyle = luminance(hex) < 0.35 ? 'rgba(255,255,255,0.22)' : '#e0e0e0';
-          gridCtx.strokeRect(x0 + 0.5, y0 + 0.5, cw - 1, rh - 1);
+          if (cw >= 8 && rh >= 8) {
+            gridCtx.strokeStyle = luminance(hex) < 0.35 ? 'rgba(255,255,255,0.22)' : '#e0e0e0';
+            gridCtx.strokeRect(x0 + 0.5, y0 + 0.5, cw - 1, rh - 1);
+          }
 
           const txt = state.cellTexts[r]?.[c];
           if (txt && cw >= 12 && rh >= 12) {
-            gridCtx.fillStyle = luminance(hex) < 0.42 ? '#ffffff' : '#202124';
+            gridCtx.fillStyle = luminance(hex) < 0.42 ? '#ffffff' : '#1f2328';
             if (state.useSquareCells) {
               gridCtx.textAlign = 'center';
               gridCtx.fillText(txt.slice(0, 3), x0 + cw / 2, y0 + rh / 2 + 0.5);
@@ -1281,7 +1539,7 @@
       let dr = Math.abs(r1 - r0), dc = Math.abs(c1 - c0);
       let sr = r0 < r1 ? 1 : -1, sc = c0 < c1 ? 1 : -1;
       let err = dc - dr, r = r0, c = c0;
-      let guard = 0, limit = state.rows + state.cols + 16;
+      let guard = 0, limit = state.rows + state.cols + 32;
       while (guard++ < limit) {
         out.push([r, c]);
         if (r === r1 && c === c1) break;
@@ -1393,7 +1651,7 @@
     }
 
     /* =========================================================================
-       8. POINTER & TOUCH GESTURES (CONTINUOUS BRUSH + 2-FINGER PAN/ZOOM)
+       8. POINTER & TOUCH GESTURES
        ========================================================================= */
     function clientToCell(clientX, clientY) {
       const rect = gridCanvas.getBoundingClientRect();
@@ -1403,10 +1661,8 @@
 
       const xs = getColMetrics();
       const ys = getRowMetrics();
-      let c = 0;
-      while (c < state.cols - 1 && xs[c + 1] <= px) c++;
-      let r = 0;
-      while (r < state.rows - 1 && ys[r + 1] <= py) r++;
+      const c = findRangeIndex(xs, px);
+      const r = findRangeIndex(ys, py);
       return { r, c };
     }
 
@@ -1439,7 +1695,6 @@
         ptr.maxCount = Math.max(ptr.maxCount, ptr.pointers.size);
       }
 
-      // 2-finger pinch & pan
       if (ptr.pointers.size >= 2) {
         if (ptr.snapshot && (ptr.mode === 'draw' && now - ptr.startTime < 150)) {
           state.grid = ptr.snapshot;
@@ -1502,7 +1757,6 @@
         return;
       }
 
-      // Continuous Brush or Eraser
       ptr.mode = 'draw';
       ptr.lastCell = cell;
       const hex = state.tool === 'eraser' ? null : state.color;
@@ -1604,7 +1858,7 @@
       const makeSwatch = hex => `<button class="swatch ${state.color === hex ? 'selected' : ''}" style="background:${hex};" title="${hex.toUpperCase()}" onclick="pickColor('${hex}', true)"></button>`;
 
       document.getElementById('sheetColorsBox').innerHTML = state.sheetColors.length
-        ? `<span style="font-size:10px;color:#5f6368;margin:0 2px;white-space:nowrap;">ในชีต:</span>` + state.sheetColors.map(makeSwatch).join('') + `<div class="tb-sep"></div>`
+        ? `<span style="font-size:11px;color:#5f6368;margin:0 3px;white-space:nowrap;font-weight:500;">ในชีต:</span>` + state.sheetColors.map(makeSwatch).join('') + `<div class="tb-sep"></div>`
         : '';
 
       document.getElementById('stdColorsBox').innerHTML = STD_COLORS.map(makeSwatch).join('');
@@ -1620,7 +1874,7 @@
     }
 
     function setZoom(z) {
-      state.zoom = Math.max(0.3, Math.min(2.5, Number(z.toFixed(2))));
+      state.zoom = Math.max(0.25, Math.min(2.5, Number(z.toFixed(2))));
       document.getElementById('zoomLabel').textContent = Math.round(state.zoom * 100) + '%';
       resizeCanvases();
       requestDraw();
@@ -1629,7 +1883,7 @@
     function changeZoom(d) { setZoom(state.zoom + d); }
 
     function fitToScreen() {
-      const availW = Math.max(120, viewport.clientWidth - 46);
+      const availW = Math.max(120, viewport.clientWidth - 48);
       const availH = Math.max(120, viewport.clientHeight - 28);
       const rawW = state.useSquareCells ? state.cols * 24 : state.colWidths.slice(0, state.cols).reduce((a, b) => a + (b || 80), 0);
       const rawH = state.useSquareCells ? state.rows * 24 : state.rowHeights.slice(0, state.rows).reduce((a, b) => a + (b || 24), 0);
@@ -1640,6 +1894,7 @@
 
     function updateHeaderAndTabs() {
       document.getElementById('docTitle').textContent = state.projectName;
+      document.getElementById('dimBadge').textContent = `${state.rows}×${state.cols} (${formatCellRef(0,0)}:${formatCellRef(state.rows-1, state.cols-1)})`;
       document.getElementById('roBadge').classList.toggle('hidden', !state.readOnly);
 
       const btn = document.getElementById('btnCellShape');
@@ -1682,7 +1937,7 @@
     }
 
     /* =========================================================================
-       10. GOOGLE OAUTH 2.0, DRIVE & SHEETS API + AUTO-SYNC
+       10. GOOGLE OAUTH 2.0, DRIVE & SHEETS API + FULL-SHEET AUTO-SYNC
        ========================================================================= */
     function initTokenClient() {
       if (state.tokenClient || !window.google?.accounts?.oauth2) return;
@@ -1720,7 +1975,6 @@
             if (state.dirtyColors.size > 0 || state.dirtyValues.size > 0) syncNow();
             else setSyncStatus('synced', '✓', 'เชื่อมต่อแล้ว');
           } else {
-            // Auto-resume last sheet if available
             try {
               const last = JSON.parse(localStorage.getItem(STORAGE.LAST_SHEET) || 'null');
               if (last?.spreadsheetId) {
@@ -1832,11 +2086,10 @@
         state.sheetMaxRows = chosen.rowCount;
         state.sheetMaxCols = chosen.columnCount;
 
-        // Match real Google Sheet dimensions (clamped safely for smooth mobile rendering)
         state.startCol = 0;
         state.startRow = 1;
-        state.rows = Math.max(10, Math.min(100, chosen.rowCount));
-        state.cols = Math.max(10, Math.min(80, chosen.columnCount));
+        state.rows = Math.max(10, Math.min(MAX_SHEET_ROWS, chosen.rowCount));
+        state.cols = Math.max(10, Math.min(MAX_SHEET_COLS, chosen.columnCount));
 
         state.grid = makeMatrix(state.rows, state.cols, null);
         state.lastSyncedGrid = makeMatrix(state.rows, state.cols, null);
@@ -1870,8 +2123,8 @@
       if (state.mode === 'sheets') {
         state.startCol = 0;
         state.startRow = 1;
-        state.rows = Math.max(10, Math.min(100, state.sheetMaxRows));
-        state.cols = Math.max(10, Math.min(80, state.sheetMaxCols));
+        state.rows = Math.max(10, Math.min(MAX_SHEET_ROWS, state.sheetMaxRows));
+        state.cols = Math.max(10, Math.min(MAX_SHEET_COLS, state.sheetMaxCols));
         state.grid = makeMatrix(state.rows, state.cols, null);
         state.lastSyncedGrid = makeMatrix(state.rows, state.cols, null);
         state.cellTexts = makeMatrix(state.rows, state.cols, '');
@@ -1896,7 +2149,7 @@
     async function pullFromSheets(fullReplace = false) {
       if (state.mode !== 'sheets' || !state.spreadsheetId || !isTokenValid()) return;
       try {
-        setSyncStatus('syncing', '🔄', 'กำลังดึงชีต...');
+        setSyncStatus('syncing', '🔄', 'กำลังดึงทั้งชีต...');
         const range = `'${state.activeSheetTab.replace(/'/g, "''")}'!${formatCellRef(0, 0)}:${formatCellRef(state.rows - 1, state.cols - 1)}`;
         const fields = 'sheets.data(rowData.values(formattedValue,userEnteredFormat.backgroundColorStyle,effectiveFormat.backgroundColorStyle,userEnteredFormat.backgroundColor),columnMetadata.pixelSize,rowMetadata.pixelSize)';
         const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}?ranges=${encodeURIComponent(range)}&includeGridData=true&fields=${encodeURIComponent(fields)}`;
@@ -1947,10 +2200,11 @@
         }
 
         extractSheetColors();
+        updateHeaderAndTabs();
         updateFormulaBar();
         resizeCanvases();
         requestDraw();
-        setSyncStatus('synced', '✓', `ซิงก์ตามชีตแล้ว (${state.rows}×${state.cols})`);
+        setSyncStatus('synced', '✓', `ครบชีต (${state.rows}×${state.cols})`);
         if (!fullReplace && updated > 0) showToast(`อัปเดตสีจากชีตจริง ${updated} ช่อง`);
       } catch (err) {
         setSyncStatus('error', '⚠️', 'ดึงข้อมูลพลาด');
@@ -1996,7 +2250,6 @@
       state.isSyncing = true;
       setSyncStatus('syncing', '🔄', `กำลังอัปเดต (${totalDirty})...`);
 
-      // Snapshot in-flight edits safely
       const colorBatch = new Map([...state.dirtyColors.entries()].slice(0, 450));
       const valueBatch = new Map([...state.dirtyValues.entries()].slice(0, 100));
 
@@ -2148,7 +2401,7 @@
     }
 
     /* =========================================================================
-       11. MODALS (FILES, ACCOUNT/LOGOUT, GRID CONFIG)
+       11. MODALS
        ========================================================================= */
     function openModal(kind) {
       const bg = document.getElementById('modalBg');
@@ -2173,34 +2426,41 @@
       } else if (kind === 'account') {
         title.textContent = 'บัญชี Google ที่ล็อกอินอยู่';
         body.innerHTML = `
-          <div style="padding:12px;border-radius:10px;background:#e6f4ea;border:1px solid #ceead6;color:#0b8043;">
-            <div style="font-weight:700;font-size:13px;">✓ เชื่อมต่อบัญชี Google ไว้แล้ว</div>
-            <div style="font-size:12px;margin-top:3px;">${escapeHtml(state.userName || '')} ${state.userEmail ? `(${escapeHtml(state.userEmail)})` : ''}</div>
-            <div style="font-size:11px;margin-top:4px;opacity:0.85;">ระบบจดจำการล็อกอินนี้ไว้ให้อัตโนมัติแม้รีเฟรชหน้าเว็บ</div>
+          <div style="padding:12px 14px;border-radius:11px;background:#e6f4ea;border:1px solid #ceead6;color:#0b8043;">
+            <div style="font-weight:700;font-size:13.5px;">✓ เชื่อมต่อบัญชี Google ไว้แล้ว</div>
+            <div style="font-size:12.5px;margin-top:3px;">${escapeHtml(state.userName || '')} ${state.userEmail ? `(${escapeHtml(state.userEmail)})` : ''}</div>
+            <div style="font-size:11.5px;margin-top:4px;opacity:0.85;">ระบบจดจำการล็อกอินนี้ไว้ให้อัตโนมัติแม้รีเฟรชหน้าเว็บ</div>
           </div>
           <button class="btn-primary" onclick="closeModal(); openModal('files');">📂 เลือกไฟล์ Google Sheets</button>
           <button class="btn-secondary" onclick="closeModal(); triggerGoogleLogin('select_account');">🔄 สลับบัญชี Google อื่น</button>
           <button class="btn-danger" onclick="clearAuthSession(); closeModal(); showToast('ออกจากระบบเรียบร้อยแล้ว');">🚪 ออกจากระบบ (Logout)</button>
         `;
       } else if (kind === 'grid') {
-        title.textContent = 'ตั้งค่าช่วงตาราง & ส่งออกรูป';
+        title.textContent = 'ขยายตาราง & ตั้งค่าช่วงช่อง';
         body.innerHTML = `
-          <div style="font-size:12px;color:#5f6368;">ขนาดชีตปัจจุบัน: <b>${state.rows} แถว × ${state.cols} คอลัมน์</b> (เริ่มที่ <b>${formatCellRef(0,0)}</b>)</div>
+          <div style="padding:11px 13px;border-radius:10px;background:#f8f9fa;border:1px solid #dadce0;font-size:12.5px;color:#1f2328;">
+            ขนาดชีตปัจจุบัน: <b style="font-family:var(--font-mono);">${state.rows} แถว × ${state.cols} คอลัมน์</b> (<span style="font-family:var(--font-mono);">${formatCellRef(0,0)}</span> ถึง <b style="font-family:var(--font-mono);">${formatCellRef(state.rows-1, state.cols-1)}</b>)<br/>
+            <span style="color:#5f6368;font-size:11.5px;">(ไฟล์ต้นฉบับใน Google Sheets มี ${state.sheetMaxRows} แถว × ${state.sheetMaxCols} คอลัมน์ — สามารถกดเพิ่มต่อได้ทันที)</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn-secondary" onclick="closeModal(); expandGridDimensions(0, 25);">➕ เพิ่ม 25 คอลัมน์ทางขวา</button>
+            <button class="btn-secondary" onclick="closeModal(); expandGridDimensions(20, 0);">➕ เพิ่ม 20 แถวด้านล่าง</button>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
             <div>
-              <label style="font-size:11px;font-weight:600;display:block;margin-bottom:3px;">แถว (5-100)</label>
-              <input id="inpRows" class="inp" type="number" min="5" max="100" value="${state.rows}" />
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px;">จำนวนแถวทั้งหมด</label>
+              <input id="inpRows" class="inp inp-mono" type="number" min="5" max="2000" value="${state.rows}" />
             </div>
             <div>
-              <label style="font-size:11px;font-weight:600;display:block;margin-bottom:3px;">คอลัมน์ (5-80)</label>
-              <input id="inpCols" class="inp" type="number" min="5" max="80" value="${state.cols}" />
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px;">จำนวนคอลัมน์ทั้งหมด</label>
+              <input id="inpCols" class="inp inp-mono" type="number" min="5" max="702" value="${state.cols}" />
             </div>
             <div>
-              <label style="font-size:11px;font-weight:600;display:block;margin-bottom:3px;">ช่องเริ่มต้น</label>
-              <input id="inpStart" class="inp" type="text" value="${formatCellRef(0,0)}" style="text-transform:uppercase;" />
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px;">ช่องเริ่มต้น</label>
+              <input id="inpStart" class="inp inp-mono" type="text" value="${formatCellRef(0,0)}" style="text-transform:uppercase;" />
             </div>
           </div>
-          <button class="btn-primary" onclick="applyGridRange()">อัปเดตช่วงตาราง</button>
+          <button class="btn-primary" onclick="applyGridRange()">อัปเดตขนาดตาราง (เก็บสีเดิมไว้ครบ)</button>
           <button class="btn-secondary" onclick="makeSheetCellsSquareInDrive()">⬜ ปรับช่องใน Google Sheets จริงให้เป็นจัตุรัส (24×24px)</button>
           <button class="btn-secondary" onclick="exportPng()">⬇️ บันทึกภาพตารางเป็นไฟล์ PNG</button>
         `;
@@ -2218,7 +2478,7 @@
           <button class="list-item" onclick="loadDemoBoard(); closeModal();">
             <div>
               <div style="font-weight:700;">❤️ กระดานทดลองระบายสี (32×32)</div>
-              <div style="font-size:11px;color:#5f6368;">ทดสอบลากแปรงระบายสีและพิมพ์ข้อความแบบออฟไลน์</div>
+              <div style="font-size:12px;color:#5f6368;">ทดสอบลากแปรงระบายสีและพิมพ์ข้อความแบบออฟไลน์</div>
             </div>
             <span style="color:#0f9d58;font-weight:700;">เปิด →</span>
           </button>
@@ -2228,8 +2488,8 @@
 
       if (tab === 'link') {
         body.innerHTML = `
-          <label style="font-size:12px;font-weight:600;">วางลิงก์ Google Sheets หรือ Spreadsheet ID</label>
-          <input id="inpLink" class="inp" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." />
+          <label style="font-size:12.5px;font-weight:600;">วางลิงก์ Google Sheets หรือ Spreadsheet ID</label>
+          <input id="inpLink" class="inp inp-mono" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." />
           <button class="btn-primary" onclick="openPastedLink()">เปิดไฟล์ Google Sheets</button>
         `;
         return;
@@ -2238,8 +2498,8 @@
       if (!isTokenValid()) {
         body.innerHTML = `
           <div style="text-align:center;padding:16px 0;display:flex;flex-direction:column;gap:10px;align-items:center;">
-            <div style="font-weight:700;">กรุณาล็อกอิน Google เพื่อดึงรายชื่อไฟล์ชีต</div>
-            <div style="font-size:12px;color:#5f6368;">เมื่อล็อกอินแล้ว ระบบจะจำสถานะไว้ให้โดยอัตโนมัติ</div>
+            <div style="font-weight:700;font-size:14px;">กรุณาล็อกอิน Google เพื่อดึงรายชื่อไฟล์ชีต</div>
+            <div style="font-size:12.5px;color:#5f6368;">เมื่อล็อกอินแล้ว ระบบจะจำสถานะไว้ให้โดยอัตโนมัติ</div>
             <button class="btn-primary" onclick="triggerGoogleLogin('select_account')">ล็อกอินด้วยบัญชี Google</button>
           </div>
         `;
@@ -2259,9 +2519,9 @@
             <button class="list-item" onclick="openSpreadsheetById('${f.id}', '${escapeJs(f.name)}', ${canEdit})">
               <div style="min-width:0;flex:1;">
                 <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📊 ${escapeHtml(f.name)}</div>
-                <div style="font-size:11px;color:#5f6368;">ID: ${f.id.slice(0, 16)}...</div>
+                <div style="font-family:var(--font-mono);font-size:11px;color:#5f6368;">ID: ${f.id.slice(0, 16)}...</div>
               </div>
-              <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;flex-shrink:0;background:${canEdit ? '#e6f4ea' : '#f1f3f4'};color:${canEdit ? '#0b8043' : '#5f6368'};">
+              <span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;flex-shrink:0;background:${canEdit ? '#e6f4ea' : '#f1f3f4'};color:${canEdit ? '#0b8043' : '#5f6368'};">
                 ${canEdit ? 'แก้ไขได้' : 'ดูอย่างเดียว'}
               </span>
             </button>
@@ -2272,27 +2532,43 @@
       }
     }
 
-    function applyGridRange() {
-      const r = Math.max(5, Math.min(100, parseInt(document.getElementById('inpRows').value, 10) || state.rows));
-      const c = Math.max(5, Math.min(80, parseInt(document.getElementById('inpCols').value, 10) || state.cols));
+    async function applyGridRange() {
+      const r = Math.max(5, Math.min(MAX_SHEET_ROWS, parseInt(document.getElementById('inpRows').value, 10) || state.rows));
+      const c = Math.max(5, Math.min(MAX_SHEET_COLS, parseInt(document.getElementById('inpCols').value, 10) || state.cols));
       const start = parseCellRef(document.getElementById('inpStart').value);
       if (!start) { showToast('รูปแบบช่องเริ่มต้นไม่ถูกต้อง เช่น A1, D5'); return; }
 
-      state.rows = r;
-      state.cols = c;
-      state.startCol = start.startCol;
-      state.startRow = start.startRow;
-      state.grid = makeMatrix(r, c, null);
-      state.lastSyncedGrid = makeMatrix(r, c, null);
-      state.cellTexts = makeMatrix(r, c, '');
-      state.colWidths = Array(c).fill(80);
-      state.rowHeights = Array(r).fill(24);
-      state.dirtyColors.clear();
-      state.dirtyValues.clear();
+      const sameOrigin = (start.startCol === state.startCol && start.startRow === state.startRow);
       closeModal();
-      resizeCanvases();
-      requestDraw();
-      if (state.mode === 'sheets') pullFromSheets(true);
+
+      if (sameOrigin) {
+        const addR = Math.max(0, r - state.rows);
+        const addC = Math.max(0, c - state.cols);
+        if (addR > 0 || addC > 0) {
+          await expandGridDimensions(addR, addC);
+        } else {
+          resizeGridPreserveData(r, c);
+          updateHeaderAndTabs();
+          resizeCanvases();
+          requestDraw();
+        }
+      } else {
+        state.rows = r;
+        state.cols = c;
+        state.startCol = start.startCol;
+        state.startRow = start.startRow;
+        state.grid = makeMatrix(r, c, null);
+        state.lastSyncedGrid = makeMatrix(r, c, null);
+        state.cellTexts = makeMatrix(r, c, '');
+        state.colWidths = Array(c).fill(80);
+        state.rowHeights = Array(r).fill(24);
+        state.dirtyColors.clear();
+        state.dirtyValues.clear();
+        updateHeaderAndTabs();
+        resizeCanvases();
+        requestDraw();
+        if (state.mode === 'sheets') await pullFromSheets(true);
+      }
     }
 
     function exportPng() {
@@ -2330,7 +2606,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
     function escapeHtml(s) {
