@@ -837,6 +837,55 @@
         padding: 3px 0;
       }
     }
+    /* ---- Sheets-style selection bar & color tools ---- */
+    .sel-bar {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      max-width: calc(100% - 20px);
+      padding: 4px 6px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid var(--gs-border);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.18);
+      overflow-x: auto;
+      overflow-y: hidden;
+      touch-action: pan-x;
+      scrollbar-width: none;
+    }
+    .sel-bar::-webkit-scrollbar { display: none; }
+    .sel-bar .tb-btn { height: 30px; padding: 0 8px; font-size: 12.5px; touch-action: manipulation; }
+    .sel-info {
+      padding: 0 8px 0 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--gs-blue);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sel-dot {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border-radius: 4px;
+      border: 1px solid rgba(0,0,0,0.25);
+      flex-shrink: 0;
+    }
+    .ct-col { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+    .ct-col input[type=color], .ct-color {
+      width: 100%; height: 42px; padding: 2px;
+      border: 1px solid var(--gs-border); border-radius: 10px; background: #fff; cursor: pointer;
+    }
+    .ct-color { width: 52px; flex-shrink: 0; }
+    .ct-rule { display: flex; align-items: center; gap: 6px; }
+    .ct-rule select.inp { width: 132px; flex-shrink: 0; padding: 9px 8px; font-size: 14px; }
+    .ct-rule input.inp { flex: 1; min-width: 0; }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.4; cursor: default; }
   </style>
 </head>
 <body>
@@ -908,6 +957,12 @@
 
         <div id="sheetColorsBox" style="display:flex;align-items:center;gap:4px;flex-shrink:0;"></div>
         <div id="stdColorsBox" style="display:flex;align-items:center;gap:4px;flex-shrink:0;"></div>
+        <div id="recentColorsBox" style="display:flex;align-items:center;gap:4px;flex-shrink:0;"></div>
+
+        <div class="tb-sep"></div>
+
+        <button id="btnPaintFmt" class="tb-btn" onclick="armPaintFormat()" title="คัดลอกสีของช่วงที่เลือก แล้วแตะช่องปลายทางเพื่อวาง (เหมือนไม้ปัดสี/Paint format ใน Google Sheets)">🖍️ คัดลอกรูปแบบ</button>
+        <button class="tb-btn" onclick="openModal('colortools')" title="แทนที่สี · ลงสีตามเงื่อนไข · สลับสีแถว · คีย์ลัด">🎨 เครื่องมือสี</button>
 
         <div class="tb-sep"></div>
 
@@ -935,6 +990,23 @@
         <div id="sbThumbY" class="sb-thumb"></div>
       </div>
       <div id="sbCorner" class="sb-corner hidden"></div>
+
+      <div id="selBar" class="sel-bar hidden">
+        <span id="selBarInfo" class="sel-info"></span>
+        <button class="tb-btn" data-needs-edit onclick="fillSelection(state.color)" title="เทสีปัจจุบันลงทั้งช่วงที่เลือก (Ctrl+Shift+F)"><span id="selBarDot" class="sel-dot"></span> เทสี</button>
+        <button class="tb-btn" data-needs-edit onclick="fillSelection(null)" title="ล้างสีพื้นหลังทั้งช่วง">⌫ ล้างสี</button>
+        <div class="tb-sep"></div>
+        <button class="tb-btn" onclick="copySelection(false)" title="คัดลอก (Ctrl+C)">📋 คัดลอก</button>
+        <button class="tb-btn" data-needs-edit onclick="copySelection(true)" title="ตัด (Ctrl+X)">✂️ ตัด</button>
+        <button class="tb-btn" data-needs-clip data-needs-edit onclick="pasteClip('all')" title="วาง (Ctrl+V)">📥 วาง</button>
+        <button class="tb-btn" data-needs-clip data-needs-edit onclick="pasteClip('color')" title="วางเฉพาะสี">🎨 วางเฉพาะสี</button>
+        <div class="tb-sep"></div>
+        <button class="tb-btn" data-needs-edit onclick="fillEdge('down')" title="เติมลง (Ctrl+D)">⬇️ เติมลง</button>
+        <button class="tb-btn" data-needs-edit onclick="fillEdge('right')" title="เติมขวา (Ctrl+R)">➡️ เติมขวา</button>
+        <button class="tb-btn" onclick="openModal('colortools')" title="แทนที่สี / ลงสีตามเงื่อนไข / สลับสี">🔁 แทนที่/เงื่อนไข</button>
+        <button class="tb-btn" data-needs-edit onclick="clearSelectionTexts()" title="ล้างข้อความ (Delete)">🗑️ ล้างข้อความ</button>
+        <button class="tb-btn" onclick="clearSelection()" title="ยกเลิกการเลือกช่วง (Esc)">✕</button>
+      </div>
     </main>
 
     <!-- 5. Bottom Sheet-Tabs & View Controls Bar -->
@@ -978,7 +1050,9 @@
       CLIENT_ID: 'sb_client_id_v4',
       SESSION: 'sb_google_session_v4',
       LAST_SHEET: 'sb_last_sheet_v4',
-      PENCIL_MODE: 'sb_pencil_mode_v1'
+      PENCIL_MODE: 'sb_pencil_mode_v1',
+      RECENT: 'sb_recent_colors_v1',
+      RULES: 'sb_color_rules_v1'
     };
 
     const MAX_SHEET_ROWS = 2000;
@@ -1062,6 +1136,673 @@
       activeModalTab: 'mine',
       spacePanning: false
     };
+
+    /* =========================================================================
+       2b. GOOGLE-SHEETS-STYLE SELECTION, CLIPBOARD, FILL & COLOR-CODING TOOLS
+       ========================================================================= */
+    state.selEnd = null;          // other corner of a range selection (anchor = activeCell)
+    state.clip = null;            // internal clipboard {h,w,colors,texts,tsv,cut,rect,key}
+    state.fmt = null;             // armed "paint format" {h,w,colors}
+    state.fillPreview = null;     // live drag-fill preview rect
+    state.pasteMode = 'all';
+    state.pasteHandled = true;
+    state.ct = { tab: 'replace', scope: 'all', from: null, to: null, bandMode: 'rows', bandA: null, bandB: null, clearUnmatched: false };
+    state.recentColors = (() => {
+      try {
+        const a = JSON.parse(safeGetStorage(STORAGE.RECENT) || '[]');
+        return Array.isArray(a) ? a.map(normalizeHex).filter(Boolean).slice(0, 8) : [];
+      } catch (_) { return []; }
+    })();
+    state.rules = (() => {
+      try {
+        const a = JSON.parse(safeGetStorage(STORAGE.RULES) || 'null');
+        if (Array.isArray(a) && a.length) return a.slice(0, 12);
+      } catch (_) {}
+      return [
+        { op: 'contains', val: 'ไม่ผ่าน', color: '#f4c7c3' },
+        { op: 'contains', val: 'ผ่าน', color: '#b7e1cd' }
+      ];
+    })();
+
+    // Any plain assignment to activeCell collapses the range selection (like clicking a cell in Sheets)
+    (function installSelectionModel() {
+      let _act = state.activeCell;
+      Object.defineProperty(state, 'activeCell', {
+        get() { return _act; },
+        set(v) { _act = v; state.selEnd = null; },
+        enumerable: true,
+        configurable: true
+      });
+    })();
+
+    function getSel() {
+      const a = state.activeCell;
+      const e = state.selEnd || a;
+      const mr = Math.max(0, state.rows - 1), mc = Math.max(0, state.cols - 1);
+      const cl = (v, m) => Math.max(0, Math.min(m, v));
+      const r1 = cl(Math.min(a.r, e.r), mr), r2 = cl(Math.max(a.r, e.r), mr);
+      const c1 = cl(Math.min(a.c, e.c), mc), c2 = cl(Math.max(a.c, e.c), mc);
+      return { r1, c1, r2, c2, multi: r1 !== r2 || c1 !== c2 };
+    }
+
+    function selRefText(s) {
+      const a = formatCellRef(s.r1, s.c1);
+      return s.multi ? `${a}:${formatCellRef(s.r2, s.c2)}` : a;
+    }
+
+    function allRect() {
+      return { r1: 0, c1: 0, r2: state.rows - 1, c2: state.cols - 1, multi: state.rows * state.cols > 1 };
+    }
+
+    function selectRange(r1, c1, r2, c2) {
+      state.activeCell = { r: r1, c: c1 };
+      state.selEnd = (r1 === r2 && c1 === c2) ? null : { r: r2, c: c2 };
+      updateFormulaBar();
+      requestDraw();
+    }
+
+    function selectAll() { selectRange(0, 0, state.rows - 1, state.cols - 1); }
+    function selectColumn(c) { selectRange(0, c, state.rows - 1, c); }
+    function selectRow(r) { selectRange(r, 0, r, state.cols - 1); }
+    function clearSelection() { selectRange(state.activeCell.r, state.activeCell.c, state.activeCell.r, state.activeCell.c); }
+
+    function extendSelection(dr, dc) {
+      const a = state.activeCell;
+      const e = state.selEnd || { r: a.r, c: a.c };
+      const nr = Math.max(0, Math.min(state.rows - 1, e.r + dr));
+      const nc = Math.max(0, Math.min(state.cols - 1, e.c + dc));
+      state.selEnd = (nr === a.r && nc === a.c) ? null : { r: nr, c: nc };
+      scrollCellIntoView(nr, nc, false);
+      updateFormulaBar();
+      requestDraw();
+    }
+
+    function inSelRect(s, r, c) { return r >= s.r1 && r <= s.r2 && c >= s.c1 && c <= s.c2; }
+
+    function clipKey() { return `${state.spreadsheetId || 'demo'}|${state.activeSheetTab}`; }
+
+    /* ---------- cell writers (keep dirty maps in sync for Google Sheets sync) ---------- */
+    function setCellText(r, c, val) {
+      if (r < 0 || r >= state.rows || c < 0 || c >= state.cols) return false;
+      val = val == null ? '' : String(val);
+      const prev = state.cellTexts[r][c] || '';
+      if (prev === val) return false;
+      state.cellTexts[r][c] = val;
+      const base = state.lastSyncedTexts[r]?.[c] || '';
+      const key = `${r},${c}`;
+      if (val !== base) state.dirtyValues.set(key, val);
+      else state.dirtyValues.delete(key);
+      return true;
+    }
+
+    function mutate(fn, okMsg) {
+      if (state.readOnly) { showToast('ชีตนี้เป็นสิทธิ์ "ดูอย่างเดียว"'); return false; }
+      const snap = takeSnapshot();
+      const changed = fn();
+      if (changed) {
+        pushUndo(snap);
+        extractSheetColors();
+        updateFormulaBar();
+        requestDraw();
+        scheduleAutoSync();
+        if (okMsg) showToast(typeof okMsg === 'function' ? okMsg() : okMsg);
+      } else if (okMsg !== false) {
+        showToast('ไม่มีช่องที่เปลี่ยนแปลง');
+      }
+      return changed;
+    }
+
+    function forEachIn(rect, fn) {
+      for (let r = rect.r1; r <= rect.r2; r++) for (let c = rect.c1; c <= rect.c2; c++) fn(r, c);
+    }
+
+    /* ---------- basic range actions ---------- */
+    function fillSelection(hex) {
+      const s = getSel();
+      let n = 0;
+      mutate(() => {
+        let any = false;
+        forEachIn(s, (r, c) => { if (paintSingleCell(r, c, hex)) { any = true; n++; } });
+        return any;
+      }, () => hex ? `เทสีลง ${n.toLocaleString()} ช่อง` : `ล้างสี ${n.toLocaleString()} ช่อง`);
+    }
+
+    function clearSelectionTexts() {
+      const s = getSel();
+      let n = 0;
+      mutate(() => {
+        let any = false;
+        forEachIn(s, (r, c) => { if (setCellText(r, c, '')) { any = true; n++; } });
+        return any;
+      }, () => `ล้างข้อความ ${n.toLocaleString()} ช่อง`);
+    }
+
+    function fillSelectionText(val) {
+      const s = getSel();
+      mutate(() => {
+        let any = false;
+        forEachIn(s, (r, c) => { if (setCellText(r, c, val)) any = true; });
+        return any;
+      }, false);
+    }
+
+    function fillEdge(dir) {
+      const s = getSel();
+      const down = dir === 'down';
+      // single row/col selected -> copy from the neighbour above / on the left (same as Sheets Ctrl+D / Ctrl+R)
+      let srcFixed = null;
+      if (down && s.r1 === s.r2) { if (s.r1 === 0) { showToast('ไม่มีแถวด้านบนให้คัดลอก'); return; } srcFixed = s.r1 - 1; }
+      if (!down && s.c1 === s.c2) { if (s.c1 === 0) { showToast('ไม่มีคอลัมน์ด้านซ้ายให้คัดลอก'); return; } srcFixed = s.c1 - 1; }
+      let n = 0;
+      mutate(() => {
+        let any = false;
+        forEachIn(s, (r, c) => {
+          let sr, sc;
+          if (down) { sr = srcFixed !== null ? srcFixed : s.r1; sc = c; if (srcFixed === null && r === s.r1) return; }
+          else { sr = r; sc = srcFixed !== null ? srcFixed : s.c1; if (srcFixed === null && c === s.c1) return; }
+          const a = paintSingleCell(r, c, state.grid[sr][sc]);
+          const b = setCellText(r, c, state.cellTexts[sr][sc]);
+          if (a || b) { any = true; n++; }
+        });
+        return any;
+      }, () => `${down ? 'เติมลง' : 'เติมขวา'} ${n.toLocaleString()} ช่อง`);
+    }
+
+    /* ---------- clipboard (colors + text, Google Sheets compatible) ---------- */
+    function buildClipFromRect(s, cut) {
+      const h = s.r2 - s.r1 + 1, w = s.c2 - s.c1 + 1;
+      const colors = [], texts = [];
+      for (let r = s.r1; r <= s.r2; r++) {
+        colors.push(state.grid[r].slice(s.c1, s.c2 + 1));
+        texts.push(state.cellTexts[r].slice(s.c1, s.c2 + 1));
+      }
+      return {
+        h, w, colors, texts, cut: !!cut,
+        tsv: texts.map(row => row.join('\t')).join('\n'),
+        rect: { r1: s.r1, c1: s.c1, r2: s.r2, c2: s.c2 },
+        key: clipKey()
+      };
+    }
+
+    function copySelection(cut = false) {
+      const s = getSel();
+      if (cut && state.readOnly) { showToast('ชีตนี้เป็นสิทธิ์ "ดูอย่างเดียว"'); return; }
+      if ((s.r2 - s.r1 + 1) * (s.c2 - s.c1 + 1) > 250000) { showToast('เลือกช่องมากเกินไปสำหรับคัดลอก (สูงสุด 250,000 ช่อง)'); return; }
+      state.clip = buildClipFromRect(s, cut);
+      try { navigator.clipboard?.writeText(state.clip.tsv).catch(() => {}); } catch (_) {}
+      const n = state.clip.h * state.clip.w;
+      showToast(`${cut ? 'ตัด' : 'คัดลอก'} ${n.toLocaleString()} ช่อง (สี + ข้อความ) — กดวางได้เลย`);
+      requestDraw();
+    }
+
+    function pasteClip(mode = 'all') {
+      const clip = state.clip;
+      if (!clip) { showToast('ยังไม่มีข้อมูลที่คัดลอกไว้'); return; }
+      pasteMatrix(clip.colors, clip.texts, mode, (clip.cut && clip.key === clipKey()) ? clip.rect : null, clip.cut);
+    }
+
+    function pasteMatrix(colors, texts, mode, clearRect, isCut) {
+      const h = (colors || texts).length;
+      const w = (colors || texts)[0]?.length || 0;
+      if (!h || !w) return;
+      const s = getSel();
+      const sh = s.r2 - s.r1 + 1, sw = s.c2 - s.c1 + 1;
+      // Sheets behaviour: if the selection is an exact multiple of the copied block, tile it
+      const tile = s.multi && sh % h === 0 && sw % w === 0;
+      const tr = tile ? sh : h, tc = tile ? sw : w;
+      const doColor = !!colors && (mode === 'all' || mode === 'color');
+      const doText = !!texts && (mode === 'all' || mode === 'text');
+      let n = 0, clipped = false;
+      const ok = mutate(() => {
+        let any = false;
+        if (clearRect) {
+          forEachIn(clearRect, (r, c) => {
+            if (doColor && paintSingleCell(r, c, null)) any = true;
+            if (doText && setCellText(r, c, '')) any = true;
+          });
+        }
+        for (let i = 0; i < tr; i++) {
+          for (let j = 0; j < tc; j++) {
+            const r = s.r1 + i, c = s.c1 + j;
+            if (r >= state.rows || c >= state.cols) { clipped = true; continue; }
+            const sr = i % h, sc = j % w;
+            if (doColor && paintSingleCell(r, c, colors[sr][sc])) { any = true; n++; }
+            if (doText && setCellText(r, c, texts[sr][sc])) { any = true; n++; }
+          }
+        }
+        return any;
+      }, () => `วางแล้ว${mode === 'color' ? ' (เฉพาะสี)' : mode === 'text' ? ' (เฉพาะข้อความ)' : ''}${clipped ? ' — ส่วนที่เกินขอบตารางถูกตัดออก' : ''}`);
+      if (ok) {
+        if (isCut) state.clip = null;
+        const r2 = Math.min(state.rows - 1, s.r1 + tr - 1), c2 = Math.min(state.cols - 1, s.c1 + tc - 1);
+        selectRange(s.r1, s.c1, r2, c2);
+      }
+    }
+
+    function cssToHex(str) {
+      if (!str) return null;
+      str = String(str).trim();
+      const m = str.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?\s*\)$/i);
+      if (m) {
+        if (m[4] !== undefined && parseFloat(m[4]) === 0) return null;
+        const hx = [m[1], m[2], m[3]].map(v => Math.min(255, Number(v)).toString(16).padStart(2, '0')).join('');
+        return hx === 'ffffff' ? null : '#' + hx;
+      }
+      const hexv = normalizeHex(str);
+      if (hexv) return hexv === '#ffffff' ? null : hexv;
+      return null;
+    }
+
+    function parseHtmlTable(html) {
+      try {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const trs = [...doc.querySelectorAll('tr')];
+        if (!trs.length) return null;
+        const colors = [], texts = [];
+        let anyColor = false;
+        for (const tr of trs) {
+          const cells = [...tr.children].filter(x => /^t[dh]$/i.test(x.tagName));
+          if (!cells.length) continue;
+          colors.push(cells.map(td => {
+            const hex = cssToHex(td.style?.backgroundColor || td.getAttribute('bgcolor') || '');
+            if (hex) anyColor = true;
+            return hex;
+          }));
+          texts.push(cells.map(td => (td.textContent || '').replace(/\u00a0/g, ' ').trim()));
+        }
+        if (!texts.length) return null;
+        const w = Math.max(...texts.map(r => r.length));
+        const pad = (m, fill) => m.map(r => { const o = r.slice(); while (o.length < w) o.push(fill); return o; });
+        return { colors: anyColor ? pad(colors, null) : null, texts: pad(texts, '') };
+      } catch (_) { return null; }
+    }
+
+    function handlePasteEvent(e) {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (!document.getElementById('modalBg').classList.contains('hidden')) return;
+      e.preventDefault();
+      state.pasteHandled = true;
+      const mode = state.pasteMode || 'all';
+      const text = e.clipboardData?.getData('text/plain') || '';
+      const html = e.clipboardData?.getData('text/html') || '';
+      const norm = s => String(s).replace(/\r/g, '').replace(/\n+$/, '');
+
+      if (state.clip && (!text || norm(text) === norm(state.clip.tsv))) { pasteClip(mode); return; }
+
+      const tbl = html && /<t[dr][\s>]/i.test(html) ? parseHtmlTable(html) : null;
+      if (tbl) {
+        pasteMatrix(tbl.colors, tbl.texts, mode, null, false);
+        if (tbl.colors && mode !== 'text') showToast('วางจาก Google Sheets/ตาราง พร้อมสีพื้นหลังแล้ว');
+        return;
+      }
+      if (text) {
+        const rows = norm(text).split('\n').map(line => line.split('\t'));
+        const w = Math.max(...rows.map(r => r.length));
+        rows.forEach(r => { while (r.length < w) r.push(''); });
+        pasteMatrix(null, rows, 'text', null, false);
+        return;
+      }
+      if (state.clip) pasteClip(mode);
+    }
+    document.addEventListener('paste', handlePasteEvent);
+
+    /* ---------- Paint format (คัดลอกรูปแบบ/สี) ---------- */
+    function armPaintFormat() {
+      if (state.fmt) { state.fmt = null; updatePaintFmtUI(); showToast('ยกเลิกคัดลอกรูปแบบแล้ว'); return; }
+      const s = getSel();
+      const b = buildClipFromRect(s, false);
+      state.fmt = { h: b.h, w: b.w, colors: b.colors };
+      updatePaintFmtUI();
+      showToast('คัดลอกสีของช่องที่เลือกแล้ว — แตะช่องปลายทางเพื่อวางสี (วางต่อเป็นลวดลายได้)');
+    }
+    function updatePaintFmtUI() {
+      document.getElementById('btnPaintFmt')?.classList.toggle('active', !!state.fmt);
+    }
+
+    /* ---------- Fill handle (ลากเติม) ---------- */
+    function fillHandleAvailable() {
+      return !state.readOnly && (state.tool === 'select' || getSel().multi);
+    }
+
+    function hitFillHandle(clientX, clientY, isTouch) {
+      if (!fillHandleAvailable()) return false;
+      if (state.pencilMode && isTouch) return false;
+      const rect = sheetCanvas.getBoundingClientRect();
+      const lx = clientX - rect.left, ly = clientY - rect.top;
+      if (lx < ROW_HEADER_W || ly < COL_HEADER_H) return false;
+      const s = getSel();
+      const hx = ROW_HEADER_W + metrics.xs[s.c2 + 1] - cam.x;
+      const hy = COL_HEADER_H + metrics.ys[s.r2 + 1] - cam.y;
+      return Math.hypot(lx - hx, ly - hy) <= (isTouch ? 22 : 11);
+    }
+
+    function cellAtClamped(clientX, clientY) {
+      const rect = sheetCanvas.getBoundingClientRect();
+      const gx = Math.max(0, Math.min(metrics.totalW - 1, (clientX - rect.left - ROW_HEADER_W) + cam.x));
+      const gy = Math.max(0, Math.min(metrics.totalH - 1, (clientY - rect.top - COL_HEADER_H) + cam.y));
+      return { r: findRangeIndex(metrics.ys, gy), c: findRangeIndex(metrics.xs, gx) };
+    }
+
+    function edgeAutoScroll(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      const m = 28, step = 14;
+      let dx = 0, dy = 0;
+      if (clientX > rect.right - m) dx = step; else if (clientX < rect.left + ROW_HEADER_W + m) dx = -step;
+      if (clientY > rect.bottom - m) dy = step; else if (clientY < rect.top + COL_HEADER_H + m) dy = -step;
+      if (dx || dy) { cam.x += dx; cam.y += dy; clampCamera(); updateScrollbars(); }
+    }
+
+    function updateFillPreview(clientX, clientY) {
+      const src = ptr.fillSrc;
+      if (!src) return;
+      const { r, c } = cellAtClamped(clientX, clientY);
+      const down = Math.max(0, r - src.r2), up = Math.max(0, src.r1 - r);
+      const right = Math.max(0, c - src.c2), left = Math.max(0, src.c1 - c);
+      const vert = Math.max(down, up), horiz = Math.max(right, left);
+      let pv = { r1: src.r1, c1: src.c1, r2: src.r2, c2: src.c2 };
+      if (vert >= horiz && vert > 0) { if (down >= up) pv.r2 = r; else pv.r1 = r; }
+      else if (horiz > 0) { if (right >= left) pv.c2 = c; else pv.c1 = c; }
+      state.fillPreview = pv;
+    }
+
+    function applyFillDrag() {
+      const src = ptr.fillSrc, pv = state.fillPreview;
+      state.fillPreview = null;
+      if (!src || !pv) return;
+      if (pv.r1 === src.r1 && pv.r2 === src.r2 && pv.c1 === src.c1 && pv.c2 === src.c2) return;
+      const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
+      const mod = (x, m) => ((x % m) + m) % m;
+      let n = 0;
+      const ok = mutate(() => {
+        let any = false;
+        forEachIn(pv, (r, c) => {
+          if (inSelRect(src, r, c)) return;
+          const sr = src.r1 + mod(r - src.r1, h), sc = src.c1 + mod(c - src.c1, w);
+          const a = paintSingleCell(r, c, state.grid[sr][sc]);
+          const b = setCellText(r, c, state.cellTexts[sr][sc]);
+          if (a || b) { any = true; n++; }
+        });
+        return any;
+      }, () => `ลากเติม ${n.toLocaleString()} ช่อง`);
+      if (ok) selectRange(pv.r1, pv.c1, pv.r2, pv.c2);
+    }
+
+    /* ---------- floating selection action bar ---------- */
+    let lastSelBarKey = '';
+    function updateSelBar(s) {
+      const bar = document.getElementById('selBar');
+      if (!bar) return;
+      const key = s.multi ? `${s.r1},${s.c1},${s.r2},${s.c2}|${state.clip ? 1 : 0}|${state.readOnly ? 1 : 0}|${state.color}` : '';
+      if (key === lastSelBarKey) return;
+      lastSelBarKey = key;
+      bar.classList.toggle('hidden', !s.multi);
+      if (!s.multi) return;
+      const n = (s.r2 - s.r1 + 1) * (s.c2 - s.c1 + 1);
+      document.getElementById('selBarInfo').textContent = `${selRefText(s)} · ${n.toLocaleString()} ช่อง`;
+      document.getElementById('selBarDot').style.background = state.color;
+      bar.querySelectorAll('[data-needs-clip]').forEach(b => { b.disabled = !state.clip; });
+      bar.querySelectorAll('[data-needs-edit]').forEach(b => { b.disabled = state.readOnly; });
+    }
+
+    /* ---------- recent colors ---------- */
+    function pushRecentColor(hex) {
+      if (!hex || STD_COLORS.includes(hex) || state.sheetColors.includes(hex)) return;
+      state.recentColors = [hex, ...state.recentColors.filter(h => h !== hex)].slice(0, 8);
+      safeSetStorage(STORAGE.RECENT, JSON.stringify(state.recentColors));
+    }
+
+    /* ---------- range-ref parsing for the name box (A1, A1:C5, A:C) ---------- */
+    function parseRangeRef(text) {
+      const t = String(text || '').trim().toUpperCase().replace(/\s+/g, '');
+      let m = t.match(/^([A-Z]{1,3})(\d{1,5})(?::([A-Z]{1,3})(\d{1,5}))?$/);
+      let r1, c1, r2, c2;
+      if (m) {
+        c1 = letterToCol(m[1]) - state.startCol; r1 = parseInt(m[2], 10) - state.startRow;
+        c2 = m[3] ? letterToCol(m[3]) - state.startCol : c1; r2 = m[4] ? parseInt(m[4], 10) - state.startRow : r1;
+      } else if ((m = t.match(/^([A-Z]{1,3}):([A-Z]{1,3})$/))) {
+        c1 = letterToCol(m[1]) - state.startCol; c2 = letterToCol(m[2]) - state.startCol; r1 = 0; r2 = state.rows - 1;
+      } else if ((m = t.match(/^(\d{1,5}):(\d{1,5})$/))) {
+        r1 = parseInt(m[1], 10) - state.startRow; r2 = parseInt(m[2], 10) - state.startRow; c1 = 0; c2 = state.cols - 1;
+      } else return null;
+      const out = { r1: Math.min(r1, r2), r2: Math.max(r1, r2), c1: Math.min(c1, c2), c2: Math.max(c1, c2) };
+      if (out.r1 < 0 || out.c1 < 0 || out.r2 >= state.rows || out.c2 >= state.cols) return { outside: true };
+      return out;
+    }
+
+    /* ---------- color-coding helpers: replace / rules / banding ---------- */
+    function normColor(hex) { return (!hex || hex === '#ffffff') ? null : normalizeHex(hex); }
+
+    function ctRect() { return state.ct.scope === 'sel' ? getSel() : allRect(); }
+
+    function collectColors(rect) {
+      const counts = new Map();
+      let blank = 0;
+      forEachIn(rect, (r, c) => {
+        const h = state.grid[r][c];
+        if (h) counts.set(h, (counts.get(h) || 0) + 1); else blank++;
+      });
+      return { list: [...counts.entries()].sort((a, b) => b[1] - a[1]), blank };
+    }
+
+    function countColor(rect, from) {
+      let n = 0;
+      forEachIn(rect, (r, c) => { if ((state.grid[r][c] || null) === from) n++; });
+      return n;
+    }
+
+    function ctReplace(toNone = false) {
+      const from = normColor(state.ct.from);
+      const to = toNone ? null : normColor(state.ct.to);
+      if (from === to) { showToast('สีเดิมกับสีใหม่เหมือนกัน'); return; }
+      const rect = ctRect();
+      let n = 0;
+      const ok = mutate(() => {
+        let any = false;
+        forEachIn(rect, (r, c) => { if ((state.grid[r][c] || null) === from && paintSingleCell(r, c, to)) { any = true; n++; } });
+        return any;
+      }, () => `แทนที่สีแล้ว ${n.toLocaleString()} ช่อง`);
+      if (ok) { if (to) pushRecentColor(to); renderColorBar(); renderColorTools(); }
+    }
+
+    function toNum(s) {
+      const t = String(s ?? '').replace(/[,\s฿$€£%]/g, '');
+      if (t === '') return NaN;
+      const n = Number(t);
+      return isNaN(n) ? NaN : n;
+    }
+
+    function ruleMatch(rule, txt) {
+      const t = String(txt ?? '').trim();
+      const v = String(rule.val ?? '').trim();
+      const tl = t.toLowerCase(), vl = v.toLowerCase();
+      switch (rule.op) {
+        case 'contains': return vl !== '' && tl.includes(vl);
+        case 'notcontains': return vl !== '' && !tl.includes(vl);
+        case 'equals': return tl === vl;
+        case 'starts': return vl !== '' && tl.startsWith(vl);
+        case 'ends': return vl !== '' && tl.endsWith(vl);
+        case 'empty': return t === '';
+        case 'notempty': return t !== '';
+        case 'gt': case 'gte': case 'lt': case 'lte': case 'eqnum': {
+          const a = toNum(t), b = toNum(v);
+          if (isNaN(a) || isNaN(b)) return false;
+          return rule.op === 'gt' ? a > b : rule.op === 'gte' ? a >= b : rule.op === 'lt' ? a < b : rule.op === 'lte' ? a <= b : a === b;
+        }
+      }
+      return false;
+    }
+
+    function ctApplyRules() {
+      const rect = ctRect();
+      const rules = state.rules.filter(r => normalizeHex(r.color));
+      if (!rules.length) { showToast('ยังไม่มีกฎ — กด "เพิ่มกฎ" ก่อน'); return; }
+      let n = 0;
+      const ok = mutate(() => {
+        let any = false;
+        forEachIn(rect, (r, c) => {
+          const txt = state.cellTexts[r][c] || '';
+          const hit = rules.find(rule => ruleMatch(rule, txt));
+          if (hit) { if (paintSingleCell(r, c, normColor(hit.color))) { any = true; n++; } }
+          else if (state.ct.clearUnmatched) { if (paintSingleCell(r, c, null)) { any = true; n++; } }
+        });
+        return any;
+      }, () => `ลงสีตามกฎแล้ว ${n.toLocaleString()} ช่อง`);
+      if (ok) { closeModal(); }
+    }
+
+    function ctApplyBanding() {
+      const rect = ctRect();
+      const a = normColor(state.ct.bandA), b = normColor(state.ct.bandB);
+      const mode = state.ct.bandMode;
+      let n = 0;
+      const ok = mutate(() => {
+        let any = false;
+        forEachIn(rect, (r, c) => {
+          const i = mode === 'rows' ? r - rect.r1 : mode === 'cols' ? c - rect.c1 : (r - rect.r1) + (c - rect.c1);
+          const hex = (i % 2 === 0) ? a : b;
+          if (paintSingleCell(r, c, hex)) { any = true; n++; }
+        });
+        return any;
+      }, () => `สลับสีแล้ว ${n.toLocaleString()} ช่อง`);
+      if (ok) closeModal();
+    }
+
+    function ctSet(key, val) {
+      state.ct[key] = val;
+      renderColorTools();
+    }
+    function ctRule(i, key, val) {
+      if (!state.rules[i]) return;
+      state.rules[i][key] = val;
+      safeSetStorage(STORAGE.RULES, JSON.stringify(state.rules));
+      if (key === 'op') renderColorTools();
+    }
+    function ctRuleAdd() {
+      if (state.rules.length >= 12) { showToast('เพิ่มกฎได้สูงสุด 12 ข้อ'); return; }
+      state.rules.push({ op: 'contains', val: '', color: state.color });
+      safeSetStorage(STORAGE.RULES, JSON.stringify(state.rules));
+      renderColorTools();
+    }
+    function ctRuleDel(i) {
+      state.rules.splice(i, 1);
+      safeSetStorage(STORAGE.RULES, JSON.stringify(state.rules));
+      renderColorTools();
+    }
+
+    const RULE_OPS = [
+      ['contains', 'มีข้อความ'], ['notcontains', 'ไม่มีข้อความ'], ['equals', 'เท่ากับ'], ['starts', 'ขึ้นต้นด้วย'], ['ends', 'ลงท้ายด้วย'],
+      ['gt', 'ตัวเลข >'], ['gte', 'ตัวเลข ≥'], ['lt', 'ตัวเลข <'], ['lte', 'ตัวเลข ≤'], ['eqnum', 'ตัวเลข ='],
+      ['empty', 'ช่องว่าง'], ['notempty', 'ไม่ว่าง']
+    ];
+
+    function openColorTools(tab) {
+      if (tab) state.ct.tab = tab;
+      state.ct.scope = getSel().multi ? 'sel' : 'all';
+      const { r, c } = state.activeCell;
+      state.ct.from = state.grid[r]?.[c] || null;
+      state.ct.to = state.color;
+      state.ct.bandA = state.color;
+      state.ct.bandB = null;
+      renderColorTools();
+    }
+
+    function renderColorTools() {
+      const bg = document.getElementById('modalBg');
+      const title = document.getElementById('modalTitle');
+      const tabs = document.getElementById('modalTabs');
+      const body = document.getElementById('modalBody');
+      bg.classList.remove('hidden');
+      title.textContent = '🎨 เครื่องมือลงสี (แบบ Google Sheets)';
+      tabs.classList.remove('hidden');
+      const defs = [['replace', 'แทนที่สี'], ['rules', 'ลงสีตามเงื่อนไข'], ['band', 'สลับสี'], ['keys', 'คีย์ลัด']];
+      tabs.innerHTML = defs.map(([id, label]) => `<button class="mtab ${state.ct.tab === id ? 'active' : ''}" onclick="ctSet('tab','${id}')">${label}</button>`).join('');
+
+      const ct = state.ct;
+      const sel = getSel();
+      const scopeHtml = ct.tab === 'keys' ? '' : `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="font-size:12px;font-weight:600;white-space:nowrap;">ใช้กับ</label>
+          <select class="inp" style="padding:8px 10px;font-size:14px;" onchange="ctSet('scope', this.value)">
+            <option value="sel" ${ct.scope === 'sel' ? 'selected' : ''}>ช่วงที่เลือก (${escapeHtml(selRefText(sel))})</option>
+            <option value="all" ${ct.scope === 'all' ? 'selected' : ''}>ทั้งชีต</option>
+          </select>
+        </div>`;
+      const sw = (hex, onclick, selected) => `<button class="swatch ${selected ? 'selected' : ''}" style="background:${hex || '#ffffff'};${hex ? '' : 'background-image:linear-gradient(45deg,#fff 45%,#e53935 45%,#e53935 55%,#fff 55%);'}" onclick="${onclick}" title="${hex ? hex.toUpperCase() : 'ไม่มีสี'}"></button>`;
+
+      if (ct.tab === 'replace') {
+        const rect = ctRect();
+        const info = collectColors(rect);
+        const from = normColor(ct.from), to = normColor(ct.to);
+        const cnt = countColor(rect, from);
+        body.innerHTML = `
+          ${scopeHtml}
+          <div style="font-size:12.5px;color:#5f6368;">เลือกสีเดิมที่ต้องการเปลี่ยน (แตะจากสีที่มีอยู่ในช่วงนี้) แล้วเลือกสีใหม่ — เหมาะกับการเปลี่ยนโทนสีทั้งตารางในครั้งเดียว</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            ${sw(null, "ctSet('from', null)", from === null)}
+            ${info.list.slice(0, 16).map(([h, n]) => `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#5f6368;font-family:var(--font-mono);">${sw(h, `ctSet('from','${h}')`, from === h)}${n}</span>`).join('')}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;">
+            <label class="ct-col"><span>สีเดิม</span><input type="color" value="${from || '#ffffff'}" onchange="ctSet('from', this.value)" /></label>
+            <div style="font-size:20px;color:#5f6368;">→</div>
+            <label class="ct-col"><span>สีใหม่</span><input type="color" value="${to || '#ffffff'}" onchange="ctSet('to', this.value)" /></label>
+          </div>
+          <div style="padding:9px 12px;border-radius:10px;background:#f8f9fa;border:1px solid #dadce0;font-size:13px;">
+            พบ <b style="font-family:var(--font-mono);">${cnt.toLocaleString()}</b> ช่องที่เป็นสี${from ? ' ' + from.toUpperCase() : 'ว่าง (ไม่มีสี)'}
+          </div>
+          <button class="btn-primary" onclick="ctReplace(false)" ${cnt ? '' : 'disabled'}>แทนที่สีทั้งหมด</button>
+          <button class="btn-secondary" onclick="ctReplace(true)" ${cnt && from ? '' : 'disabled'}>ล้างสีนี้ทิ้ง (ให้เป็นช่องว่าง)</button>`;
+      } else if (ct.tab === 'rules') {
+        body.innerHTML = `
+          ${scopeHtml}
+          <div style="font-size:12.5px;color:#5f6368;">ตั้งกฎจากข้อความ/ตัวเลขในช่อง แล้วกดลงสีให้ทีเดียว (กฎข้อบนสุดที่ตรงจะถูกใช้ก่อน) — สีที่ลงเป็นสีพื้นหลังจริงในชีต</div>
+          ${state.rules.map((rule, i) => {
+            const noVal = rule.op === 'empty' || rule.op === 'notempty';
+            return `<div class="ct-rule">
+              <select class="inp" onchange="ctRule(${i},'op',this.value)">${RULE_OPS.map(([v, l]) => `<option value="${v}" ${rule.op === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+              ${noVal ? '<span style="flex:1;"></span>' : `<input class="inp" type="text" placeholder="ค่า" value="${escapeHtml(rule.val)}" oninput="ctRule(${i},'val',this.value)" />`}
+              <input type="color" class="ct-color" value="${normalizeHex(rule.color) || '#ffffff'}" onchange="ctRule(${i},'color',this.value)" />
+              <button class="tb-btn" onclick="ctRuleDel(${i})" title="ลบกฎ">✕</button>
+            </div>`;
+          }).join('')}
+          <button class="btn-secondary" onclick="ctRuleAdd()">➕ เพิ่มกฎ</button>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" ${ct.clearUnmatched ? 'checked' : ''} onchange="state.ct.clearUnmatched=this.checked" /> ล้างสีช่องที่ไม่ตรงกฎใดเลย</label>
+          <button class="btn-primary" onclick="ctApplyRules()">ลงสีตามกฎ</button>`;
+      } else if (ct.tab === 'band') {
+        const a = normColor(ct.bandA), b = normColor(ct.bandB);
+        body.innerHTML = `
+          ${scopeHtml}
+          <div style="font-size:12.5px;color:#5f6368;">สลับสีเป็นแถบ ๆ ให้อ่านง่าย เหมือน "สีสลับ" ใน Google Sheets</div>
+          <select class="inp" onchange="ctSet('bandMode', this.value)">
+            <option value="rows" ${ct.bandMode === 'rows' ? 'selected' : ''}>สลับสีทีละแถว</option>
+            <option value="cols" ${ct.bandMode === 'cols' ? 'selected' : ''}>สลับสีทีละคอลัมน์</option>
+            <option value="checker" ${ct.bandMode === 'checker' ? 'selected' : ''}>ลายหมากรุก</option>
+          </select>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <label class="ct-col"><span>สี A</span><input type="color" value="${a || '#ffffff'}" onchange="state.ct.bandA=this.value" /></label>
+            <label class="ct-col"><span>สี B</span><input type="color" value="${b || '#ffffff'}" onchange="ctSet('bandB', this.value)" /></label>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" ${b === null ? 'checked' : ''} onchange="ctSet('bandB', this.checked ? null : '#e8f0fe')" /> สี B = ไม่มีสี (ช่องว่าง)</label>
+          <button class="btn-primary" onclick="ctApplyBanding()">ลงสีสลับ</button>`;
+      } else {
+        body.innerHTML = `
+          <div style="padding:11px 13px;border-radius:10px;background:#eef3fb;font-size:13px;line-height:1.75;color:#1f2328;">
+            <b>เลือกช่วง</b><br/>
+            • ลาก (เมาส์/ปากกา) ด้วยเครื่องมือ 👆 เลือก · <b>กดค้างแล้วลาก</b> (นิ้วบน iPad)<br/>
+            • Shift + คลิก / Shift + ลูกศร = ขยายช่วง · <b>แตะหัวคอลัมน์/แถว</b> = เลือกทั้งคอลัมน์/แถว · <b>แตะมุมซ้ายบน</b> = เลือกทั้งชีต<br/>
+            • พิมพ์ช่วงในช่องพิกัด เช่น <code>B2:F20</code> หรือ <code>C:E</code><br/><br/>
+            <b>คัดลอก/วาง/เติม</b><br/>
+            • Ctrl+C / X / V = คัดลอก / ตัด / วาง (ได้ทั้งสีและข้อความ, วางจาก Google Sheets ก็ได้สีมาด้วย)<br/>
+            • Ctrl+Shift+V = วางเฉพาะข้อความ · แถบลอยมีปุ่ม <b>วางเฉพาะสี</b><br/>
+            • Ctrl+D / Ctrl+R = เติมลง / เติมขวา · <b>ลากจุดสี่เหลี่ยมมุมขวาล่าง</b> ของช่วงเพื่อเติมต่อเป็นลวดลาย<br/>
+            • 🪣 เทสี แตะในช่วงที่เลือก = เทสีทั้งช่วง · Ctrl+Shift+F = เทสีช่วงที่เลือก<br/>
+            • <b>🖍️ คัดลอกรูปแบบ</b> = ก๊อปปี้สีของช่วงที่เลือกไปวางที่อื่น<br/><br/>
+            <b>แก้ข้อความ</b><br/>
+            • พิมพ์ได้เลยเมื่อเลือกช่อง · Delete = ล้างข้อความ · Shift+Delete = ล้างสี<br/>
+            • พิมพ์ในช่อง fx แล้วกด Ctrl+Enter = ใส่ข้อความเดียวกันทั้งช่วงที่เลือก · Esc = ยกเลิก
+          </div>`;
+      }
+    }
 
     // Virtual Camera (Eliminates all iPadOS Safari native scroll / sticky jitter!)
     const cam = {
@@ -1641,6 +2382,8 @@
       const xs = metrics.xs;
       const ys = metrics.ys;
       const act = state.activeCell;
+      const selR = getSel();
+      updateSelBar(selR);
       const gridAreaW = metrics.gridW;
       const gridAreaH = metrics.gridH;
 
@@ -1724,28 +2467,76 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(sheetLeft + 0.5, sheetTop + 0.5, metrics.totalW - 1, metrics.totalH - 1);
 
-      // Active Blue Selection Box (#1a73e8)
+      // Copy / cut marching outline (only on the sheet it was copied from)
+      if (state.clip && state.clip.key === clipKey()) {
+        const cr = state.clip.rect;
+        if (cr.r2 < state.rows && cr.c2 < state.cols) {
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = state.clip.cut ? '#e37400' : '#0b8043';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sheetLeft + xs[cr.c1] + 1, sheetTop + ys[cr.r1] + 1, xs[cr.c2 + 1] - xs[cr.c1] - 2, ys[cr.r2 + 1] - ys[cr.r1] - 2);
+          ctx.restore();
+        }
+      }
+
+      // Selection (single cell / brush-size preview / multi-cell range)
       if (act && act.r >= 0 && act.r < state.rows && act.c >= 0 && act.c < state.cols) {
-        const sz = (state.tool === 'brush' || state.tool === 'eraser') ? state.brushSize : 1;
-        const off = Math.floor(sz / 2);
-        const r1 = Math.max(0, act.r - off);
-        const c1 = Math.max(0, act.c - off);
-        const r2 = Math.min(state.rows - 1, r1 + sz - 1);
-        const c2 = Math.min(state.cols - 1, c1 + sz - 1);
+        let r1, c1, r2, c2;
+        const brushPreview = !selR.multi && (state.tool === 'brush' || state.tool === 'eraser') && state.brushSize > 1;
+        if (selR.multi) {
+          ({ r1, c1, r2, c2 } = selR);
+        } else {
+          const sz = brushPreview ? state.brushSize : 1;
+          const off = Math.floor(sz / 2);
+          r1 = Math.max(0, act.r - off);
+          c1 = Math.max(0, act.c - off);
+          r2 = Math.min(state.rows - 1, r1 + sz - 1);
+          c2 = Math.min(state.cols - 1, c1 + sz - 1);
+        }
         const bx = sheetLeft + xs[c1];
         const by = sheetTop + ys[r1];
         const bw = xs[c2 + 1] - xs[c1];
         const bh = ys[r2 + 1] - ys[r1];
 
+        if (selR.multi) {
+          ctx.fillStyle = 'rgba(26, 115, 232, 0.13)';
+          ctx.fillRect(bx, by, bw, bh);
+        }
         ctx.strokeStyle = '#1a73e8';
         ctx.lineWidth = 2;
         ctx.strokeRect(bx + 1, by + 1, Math.max(2, bw - 2), Math.max(2, bh - 2));
+
+        if (selR.multi) {
+          // active (anchor) cell outline
+          const ax = sheetLeft + xs[act.c], ay = sheetTop + ys[act.r];
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(ax + 2, ay + 2, Math.max(2, xs[act.c + 1] - xs[act.c] - 4), Math.max(2, ys[act.r + 1] - ys[act.r] - 4));
+          ctx.strokeStyle = '#1a73e8';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(ax + 2, ay + 2, Math.max(2, xs[act.c + 1] - xs[act.c] - 4), Math.max(2, ys[act.r + 1] - ys[act.r] - 4));
+        }
         ctx.lineWidth = 1;
 
-        if (sz === 1 && bw >= 10 && bh >= 10) {
+        // Fill handle (drag to extend colors/text like Google Sheets)
+        if (!brushPreview && fillHandleAvailable() && cam.zoom >= 0.3) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx + bw - 5, by + bh - 5, 10, 10);
           ctx.fillStyle = '#1a73e8';
-          ctx.fillRect(bx + bw - 4, by + bh - 4, 5, 5);
+          ctx.fillRect(bx + bw - 4, by + bh - 4, 8, 8);
         }
+      }
+
+      // Live drag-fill preview
+      if (state.fillPreview) {
+        const p = state.fillPreview;
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#1a73e8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sheetLeft + xs[p.c1] + 1, sheetTop + ys[p.r1] + 1, xs[p.c2 + 1] - xs[p.c1] - 2, ys[p.r2 + 1] - ys[p.r1] - 2);
+        ctx.restore();
       }
       ctx.restore();
 
@@ -1768,9 +2559,9 @@
       for (let c = cStart; c <= cEnd; c++) {
         const sx = sheetLeft + xs[c];
         const cw = xs[c + 1] - xs[c];
-        const isSel = act && act.c === c;
+        const isSel = c >= selR.c1 && c <= selR.c2;
         if (isSel) {
-          ctx.fillStyle = '#d3e3fd';
+          ctx.fillStyle = (selR.r1 === 0 && selR.r2 === state.rows - 1) ? '#a8c7fa' : '#d3e3fd';
           ctx.fillRect(sx, 0, cw, COL_HEADER_H);
         }
         const label = colToLetter(state.startCol + c);
@@ -1834,9 +2625,9 @@
       for (let r = rStart; r <= rEnd; r++) {
         const sy = sheetTop + ys[r];
         const rh = ys[r + 1] - ys[r];
-        const isSel = act && act.r === r;
+        const isSel = r >= selR.r1 && r <= selR.r2;
         if (isSel) {
-          ctx.fillStyle = '#d3e3fd';
+          ctx.fillStyle = (selR.c1 === 0 && selR.c2 === state.cols - 1) ? '#a8c7fa' : '#d3e3fd';
           ctx.fillRect(0, sy, ROW_HEADER_W, rh);
         }
         const centerY = sy + rh / 2 + 0.5;
@@ -2119,7 +2910,7 @@
       const nameBox = document.getElementById('cellCoordBox');
       const formulaInput = document.getElementById('formulaInput');
       if (document.activeElement !== nameBox) {
-        nameBox.value = formatCellRef(r, c);
+        nameBox.value = selRefText(getSel());
       }
       if (document.activeElement !== formulaInput) {
         formulaInput.value = state.cellTexts[r]?.[c] || '';
@@ -2134,24 +2925,20 @@
       }
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      const parsed = parseCellRef(e.target.value);
-      if (!parsed) {
-        showToast('รูปแบบพิกัดไม่ถูกต้อง เช่น A1, Z10');
+      const rg = parseRangeRef(e.target.value);
+      if (!rg) {
+        showToast('รูปแบบพิกัดไม่ถูกต้อง เช่น A1, Z10, B2:F20, C:E');
         updateFormulaBar();
         return;
       }
-      const r = parsed.startRow - state.startRow;
-      const c = parsed.startCol - state.startCol;
-      if (r < 0 || r >= state.rows || c < 0 || c >= state.cols) {
+      if (rg.outside) {
         showToast(`พิกัดนี้อยู่นอกขอบเขต (${formatCellRef(0,0)}:${formatCellRef(state.rows-1, state.cols-1)})`);
         updateFormulaBar();
         return;
       }
-      state.activeCell = { r, c };
       e.target.blur();
-      scrollCellIntoView(r, c, true);
-      updateFormulaBar();
-      requestDraw();
+      selectRange(rg.r1, rg.c1, rg.r2, rg.c2);
+      scrollCellIntoView(rg.r1, rg.c1, true);
     }
 
     function commitFormulaInput(moveDown = false) {
@@ -2188,6 +2975,14 @@
       if (e.key === 'Escape') {
         const { r, c } = state.activeCell;
         e.target.value = state.cellTexts[r]?.[c] || '';
+        e.target.blur();
+        return;
+      }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        // Ctrl+Enter = put this text in every selected cell (Google Sheets)
+        e.preventDefault();
+        const val = e.target.value;
+        fillSelectionText(val);
         e.target.blur();
         return;
       }
@@ -2264,6 +3059,9 @@
     }
 
     function resetPointers() {
+      clearTimeout(ptr.longTimer);
+      state.fillPreview = null;
+      ptr.fillSrc = null;
       ptr.active.clear();
       ptr.mode = 'idle';
       ptr.lastCell = null;
@@ -2317,6 +3115,37 @@
       if (inInput || modalOpen) return;
 
       const mod = e.ctrlKey || e.metaKey;
+      const key = (e.key || '').toLowerCase();
+
+      if (e.key === 'Escape') {
+        if (state.fmt) { state.fmt = null; updatePaintFmtUI(); }
+        state.clip = null;
+        if (getSel().multi) clearSelection(); else requestDraw();
+        return;
+      }
+      if (mod && key === 'a') { e.preventDefault(); selectAll(); return; }
+      if (mod && key === 'c') { e.preventDefault(); copySelection(false); return; }
+      if (mod && key === 'x') { e.preventDefault(); copySelection(true); return; }
+      if (mod && key === 'v') {
+        // let the browser fire a real "paste" event (gives us Google Sheets HTML with colors)
+        state.pasteMode = e.shiftKey ? 'text' : 'all';
+        state.pasteHandled = false;
+        setTimeout(() => { if (!state.pasteHandled) { state.pasteHandled = true; pasteClip(state.pasteMode); } }, 160);
+        return;
+      }
+      if (mod && key === 'd') { e.preventDefault(); fillEdge('down'); return; }
+      if (mod && key === 'r') { e.preventDefault(); fillEdge('right'); return; }
+      if (mod && e.shiftKey && key === 'f') { e.preventDefault(); fillSelection(state.color); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        if (e.shiftKey || e.altKey) fillSelection(null); else clearSelectionTexts();
+        return;
+      }
+      if (e.key === 'F2') {
+        e.preventDefault();
+        document.getElementById('formulaInput').focus();
+        return;
+      }
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) redo();
@@ -2347,6 +3176,19 @@
         return;
       }
 
+      if (!dr && !dc && !mod && !e.altKey && e.key.length === 1 && e.code !== 'Space' && !state.readOnly) {
+        // Start typing in the selected cell (Google Sheets: just type to replace)
+        const fi = document.getElementById('formulaInput');
+        fi.focus();
+        fi.select();
+        return;
+      }
+
+      if ((dr || dc) && e.shiftKey && !mod) {
+        e.preventDefault();
+        extendSelection(dr, dc);
+        return;
+      }
       if (dr || dc) {
         e.preventDefault();
         const nr = Math.max(0, Math.min(state.rows - 1, state.activeCell.r + dr));
@@ -2394,6 +3236,8 @@
 
       // 2+ Fingers -> Smooth Pinch-Zoom + Pan (cancels accidental initial dot)
       if (ptr.active.size >= 2) {
+        clearTimeout(ptr.longTimer);
+        state.fillPreview = null;
         if (ptr.snapshot && ptr.mode === 'draw' && (now - ptr.startTime < 190)) {
           state.grid = fitMatrixToSize(ptr.snapshot.grid, state.rows, state.cols, null);
           state.cellTexts = fitMatrixToSize(ptr.snapshot.texts, state.rows, state.cols, '');
@@ -2418,10 +3262,7 @@
       const hit = hitTestCanvas(e.clientX, e.clientY);
 
       if (hit.region === 'corner') {
-        cam.x = 0;
-        cam.y = 0;
-        updateScrollbars();
-        requestDraw();
+        selectAll();
         return;
       }
       if (hit.region === 'addCol') {
@@ -2437,6 +3278,15 @@
       if (document.activeElement === document.getElementById('formulaInput')) {
         commitFormulaInput(false);
         document.getElementById('formulaInput').blur();
+      }
+
+      // Drag the fill handle (small square at the selection's bottom-right corner)
+      if (hitFillHandle(e.clientX, e.clientY, e.pointerType === 'touch')) {
+        ptr.mode = 'fillDrag';
+        ptr.fillSrc = getSel();
+        state.fillPreview = { r1: ptr.fillSrc.r1, c1: ptr.fillSrc.c1, r2: ptr.fillSrc.r2, c2: ptr.fillSrc.c2 };
+        requestDraw();
+        return;
       }
 
       // Header drag pans smoothly in ANY tool
@@ -2468,17 +3318,58 @@
         ptr.panVelX = 0;
         ptr.panVelY = 0;
         sheetCanvas.style.cursor = 'grabbing';
+        // Touch + Select tool: press-and-hold a cell, then drag to select a range
+        clearTimeout(ptr.longTimer);
+        if (isTouch && state.tool === 'select' && ptr.tapCell && !state.spacePanning) {
+          ptr.longTimer = setTimeout(() => {
+            if (ptr.mode === 'pan' && ptr.active.size === 1 && ptr.maxMove < 8 && ptr.tapCell) {
+              ptr.mode = 'selectDrag';
+              state.activeCell = { r: ptr.tapCell.r, c: ptr.tapCell.c };
+              try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+              updateFormulaBar();
+              requestDraw();
+              showToast('ลากเพื่อเลือกช่วง');
+            }
+          }, 330);
+        }
         return;
       }
 
       if (hit.region !== 'cell') return;
 
+      const effectiveTool = (isPen && state.tool === 'pan') ? 'brush' : state.tool;
+      const prevSel = getSel();
+      const insideMulti = prevSel.multi && inSelRect(prevSel, hit.r, hit.c);
+
+      // Shift + click = extend the selection (Google Sheets)
+      if (e.shiftKey && e.pointerType === 'mouse' && effectiveTool !== 'eyedropper') {
+        state.selEnd = (hit.r === state.activeCell.r && hit.c === state.activeCell.c) ? null : { r: hit.r, c: hit.c };
+        updateFormulaBar();
+        requestDraw();
+        return;
+      }
+
+      // "Copy format" armed: paste the copied colors where the user taps
+      if (state.fmt) {
+        if (state.readOnly) { showToast('ชีตนี้เป็นสิทธิ์ "ดูอย่างเดียว"'); return; }
+        if (!insideMulti) state.activeCell = { r: hit.r, c: hit.c };
+        pasteMatrix(state.fmt.colors, null, 'color', null, false);
+        state.fmt = null;
+        updatePaintFmtUI();
+        return;
+      }
+
+      // Paint bucket tapped inside a multi-cell selection fills the whole selection
+      if (effectiveTool === 'fill' && insideMulti) {
+        fillSelection(state.color);
+        return;
+      }
+
       state.activeCell = { r: hit.r, c: hit.c };
       updateFormulaBar();
 
-      const effectiveTool = (isPen && state.tool === 'pan') ? 'brush' : state.tool;
-
       if (effectiveTool === 'select') {
+        ptr.mode = 'selectDrag';
         requestDraw();
         return;
       }
@@ -2570,6 +3461,27 @@
         return;
       }
 
+      if (ptr.mode === 'fillDrag') {
+        edgeAutoScroll(e.clientX, e.clientY);
+        updateFillPreview(e.clientX, e.clientY);
+        requestDraw();
+        return;
+      }
+
+      if (ptr.mode === 'selectDrag') {
+        edgeAutoScroll(e.clientX, e.clientY);
+        const { r, c } = cellAtClamped(e.clientX, e.clientY);
+        const a = state.activeCell;
+        const next = (r === a.r && c === a.c) ? null : { r, c };
+        const cur = state.selEnd;
+        if ((next && !cur) || (!next && cur) || (next && cur && (next.r !== cur.r || next.c !== cur.c))) {
+          state.selEnd = next;
+          updateFormulaBar();
+        }
+        requestDraw();
+        return;
+      }
+
       if (ptr.mode === 'draw') {
         const hit = hitTestCanvas(e.clientX, e.clientY);
         if (hit.region !== 'cell') return;
@@ -2596,6 +3508,10 @@
         return;
       }
 
+      if (!isCancel && ptr.mode === 'fillDrag') {
+        applyFillDrag();
+      }
+
       if (!isCancel && ptr.mode === 'draw' && ptr.changed) {
         pushUndo(ptr.snapshot);
         extractSheetColors();
@@ -2605,9 +3521,8 @@
       if (!isCancel && ptr.mode === 'pan') {
         if (ptr.maxMove < 8) {
           if (ptr.headerTap) {
-            if (ptr.headerTap.region === 'colHeader') state.activeCell.c = ptr.headerTap.c;
-            else if (ptr.headerTap.region === 'rowHeader') state.activeCell.r = ptr.headerTap.r;
-            updateFormulaBar();
+            if (ptr.headerTap.region === 'colHeader') selectColumn(ptr.headerTap.c);
+            else if (ptr.headerTap.region === 'rowHeader') selectRow(ptr.headerTap.r);
           } else if (ptr.tapCell) {
             state.activeCell = ptr.tapCell;
             updateFormulaBar();
@@ -2674,6 +3589,7 @@
       const clean = normalizeHex(hex);
       if (!clean) return;
       state.color = clean;
+      if (notify) pushRecentColor(clean);
       if (state.tool === 'eraser' || state.tool === 'eyedropper' || state.tool === 'pan') setTool('brush');
       renderColorBar();
       if (notify) showToast(`เลือกสี ${clean.toUpperCase()}`);
@@ -2690,6 +3606,10 @@
         : '';
 
       document.getElementById('stdColorsBox').innerHTML = STD_COLORS.map(makeSwatch).join('');
+
+      document.getElementById('recentColorsBox').innerHTML = state.recentColors.length
+        ? `<div class="tb-sep"></div><span style="font-size:11.5px;color:#5f6368;margin:0 3px;white-space:nowrap;font-weight:500;">ล่าสุด:</span>` + state.recentColors.map(makeSwatch).join('')
+        : '';
     }
 
     function toggleSquareCells() {
@@ -3425,6 +4345,8 @@
           <button class="btn-secondary" onclick="closeModal(); triggerGoogleLogin('select_account');">🔄 สลับบัญชี Google อื่น</button>
           <button class="btn-danger" onclick="clearAuthSession(); closeModal(); showToast('ออกจากระบบเรียบร้อยแล้ว');">🚪 ออกจากระบบ (Logout)</button>
         `;
+      } else if (kind === 'colortools') {
+        openColorTools();
       } else if (kind === 'grid') {
         title.textContent = 'ขยายตาราง & ตั้งค่าช่วงช่อง';
         body.innerHTML = `
@@ -3457,7 +4379,8 @@
             <b>ทิปใช้งานบน iPad / มือถือ:</b><br/>
             • <b>2 นิ้วถ่าง/หุบ</b> = ซูมและเลื่อนตารางพร้อมกัน<br/>
             • <b>แตะ 2 นิ้ว</b> = ย้อนกลับ (Undo) / <b>แตะ 3 นิ้ว</b> = ทำซ้ำ (Redo)<br/>
-            • <b>เปิด "✏️ โหมดปากกา"</b> = ปากกา Apple Pencil ระบายได้ทันที ส่วนนิ้วใช้เลื่อนตารางไม่เลอะ
+            • <b>เปิด "✏️ โหมดปากกา"</b> = ปากกา Apple Pencil ระบายได้ทันที ส่วนนิ้วใช้เลื่อนตารางไม่เลอะ<br/>
+            • <b>👆 เลือก + กดค้างแล้วลาก</b> = เลือกช่วงช่อง แล้วใช้แถบลอย เทสี/คัดลอก/วาง/เติม ได้เลย (ดูทั้งหมดที่ "🎨 เครื่องมือสี" แท็บคีย์ลัด)
           </div>
         `;
       }
